@@ -7,6 +7,7 @@ import MenuPage from "./pages/customer/MenuPage";
 import MenuDetailPage from './pages/customer/MenuDetailPage';
 import CartPage from './pages/customer/CartPage';
 import CheckoutPage from "./pages/customer/CheckoutPage";
+import OrderSuccessPage from "./pages/customer/OrderSuccessPage";
 import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
@@ -31,6 +32,7 @@ function App() {
         <Route path="/menu/:id" element={<MenuDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/order/:id" element={<OrderSuccessPage />} />
 
         <Route
           path="/admin/login"
@@ -51,8 +53,8 @@ function App() {
           }
         >
           <Route index element={<Navigate to="orders" replace />} />
-          <Route path="orders" element={<OrdersPage />} />
-          <Route path="orders/:id" element={<OrderDetailPage />} />
+          <Route path="/admin/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+          <Route path="/admin/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
           <Route
             path="orders/offline"
             element={<div className="p-6 text-sm text-gray-600">Input pesanan offline akan dibuat.</div>}
