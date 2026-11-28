@@ -131,3 +131,33 @@ const dummyMenus = [
 export const getMenu = async () => {
     return dummyMenus;
 };
+
+//Sementara pesanan di simpan di browser sebelum backend jadi, backend masih proses
+const readOrders = () => {
+    try {
+        return JSON.parse(localStorage.getItem('orders')) || [];
+    } catch {
+        return [];
+    }
+};
+
+export const createOrder = async (data) => {
+    const total = data.items.reduce((sum, item) => {
+        const menu = dummyMenus.find((m) => m.id === item.menuId);
+        return sum + (menu ? menu.price * item.qyt : 0);
+    }, 0);
+
+    const order = {
+        ...data, orderCode: `ABT-${Date.now().toString().slice(-6)}`,
+        total, status: 'menunggu_pembayaran',
+    };
+
+    localStorage.setItem('orders', JSON.stringify([...readOrders(), order]));
+    return order;
+};
+
+export const trackOrder = async (code) => {
+    const order = readOrders().find((o) => o.orderCode === code);
+    if (!order) throw new Error('Pesanan tidak ditemukan.');
+    return order;
+};
