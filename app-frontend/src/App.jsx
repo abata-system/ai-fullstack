@@ -6,6 +6,7 @@ import AdminLayout from "./components/layout/AdminLayout";
 import MenuPage from "./pages/customer/MenuPage";
 import MenuDetailPage from './pages/customer/MenuDetailPage';
 import CartPage from './pages/customer/CartPage';
+import CheckoutPage from "./pages/customer/CheckoutPage";
 import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
@@ -29,7 +30,7 @@ function App() {
         </Route>
         <Route path="/menu/:id" element={<MenuDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
-        <Route path="/checkout" element={<div>Halaman data pemesanan akan dibuat.</div>} />
+        <Route path="/checkout" element={<CheckoutPage />} />
 
         <Route
           path="/admin/login"
