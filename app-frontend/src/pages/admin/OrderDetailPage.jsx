@@ -143,6 +143,25 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
+            {order.pickupMethod && (
+              <div className="mt-4 rounded-xl bg-white p-4 text-sm">
+                <p className="font-semibold">
+                  {order.pickupMethod === "ojek_online" ? "Ojek Online" : "Ambil Sendiri"}
+                </p>
+                {order.address && (
+                  <>
+                    <p className="mt-1">
+                      {order.address}
+                    </p>
+                    <button type="button" onClick={() => navigator.clipboard.writeText(order.address)} className="mt-2 font-semibold underline">
+                      Salin alamat
+                    </button>
+                  </>
+                )}
+                {order.note && <p className="mt-2">Catatan: {order.note}</p>}
+              </div>
+            )}
+
             {/* Pesanan */}
             <h2 className="mb-3 mt-7 text-base font-semibold">Pesanan</h2>
             <div

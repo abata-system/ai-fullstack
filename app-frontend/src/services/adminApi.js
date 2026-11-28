@@ -1,3 +1,4 @@
+import { getMenu } from "./customerApi";
 import { api } from "./api";
 import { ORDER_STATUS, UPDATE_STEPS } from "@/utils/constants.js";
 
@@ -90,16 +91,65 @@ const MOCK_DETAILS = [
 const hitungTotal = (items) =>
   items.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-const findMock = (id) => {
-  const order = MOCK_DETAILS.find((o) => String(o.id) === String(id));
-  if (!order) throw new Error("Pesanan tidak ditemukan.");
-  return order;
-};
-
 const salinDetail = (order) => ({
   ...structuredClone(order),
   total: hitungTotal(order.items),
 });
+
+//pesanan dari bagian user, semstara di local storage
+const readStored = () => {
+  try {
+    return (JSON.parse(localStorage.getItem("orders")) || []).filter((o) => o.id);
+  } catch {
+    return [];
+  }
+};
+
+const toAdmin = (o, menus) => ({
+  id: o.id,
+  code: o.orderCode ?? `BARU-${o.id.slice(-4).toUpperCase()}`,
+  source: "online",
+  status: o.status,
+  paymentStatus: o.orderCode ? "dibayar" : "belum_dibayar",
+  createdAt: o.history?.diterima,
+  customer: { name: o.customerName, phone: o.phone },
+  pickupMethod: o.pickupMethod,
+  address: o.address,
+  note: o.note,
+  items: o.items.map((i) => {
+    const menu = menus.find((m) => m.id === i.menuId);
+    return { id: i.menuId, name: menu?.name ?? i.menuId, qty: i.qty, price: menu?.price ?? 0 };
+  }),
+});
+
+const allOrders = async () => {
+  const menus = await getMenu();
+  const dariCustomer = readStored().reverse().map((o) => toAdmin(o, menus));
+  return [...dariCustomer, ...MOCK_DETAILS];
+};
+
+const findOrder = async (id) => {
+  const order = (await allOrders()).find((o) => String(o.id) === String(id));
+  if (!order) throw new Error("Pesanan tidak ditemukan.");
+  return order;
+};
+
+//simpan perubahan pesanan customer, data contoh berubah di memori
+const simpan = (order) => {
+  const updated = readStored().map((o) =>
+    o.id === order.id
+      ? {
+          ...o,
+          status: order.status,
+          orderCode:
+            o.orderCode ??
+            (order.paymentStatus === "dibayar" ? `JW${Date.now().toString().slice(-6)}` : null),
+          history: { ...o.history, [order.status]: new Date().toISOString() },
+        }
+      : o
+  );
+  localStorage.setItem("orders", JSON.stringify(updated));
+};
 
 export async function login({ username, password }) {
   if (USE_MOCK) {
@@ -117,7 +167,7 @@ export async function login({ username, password }) {
 export async function getOrders() {
   if (USE_MOCK) {
     await wait(400);
-    return MOCK_DETAILS.map(({ id, code, source, status, createdAt }) => ({
+    return (await allOrders()).map(({ id, code, source, status, createdAt }) => ({
       id,
       code,
       source,
@@ -133,7 +183,7 @@ export async function getOrders() {
 export async function getOrderDetail(id) {
   if (USE_MOCK) {
     await wait(400);
-    return salinDetail(findMock(id));
+    return salinDetail(await findOrder(id));
   }
 
   const data = await api.get(`/admin/orders/${id}`);
@@ -143,10 +193,12 @@ export async function getOrderDetail(id) {
 export async function confirmPayment(id) {
   if (USE_MOCK) {
     await wait(400);
-    const order = findMock(id);
+    const order = await findOrder(id);
     order.paymentStatus = "dibayar";
     if (order.status === "menunggu_pembayaran") order.status = "dibayar";
-    return salinDetail(order);
+    simpan(order);
+    const hasil = await findOrder(id);
+    return salinDetail(hasil);
   }
 
   const data = await api.patch(`/admin/orders/${id}/payment`, {});
@@ -156,7 +208,7 @@ export async function confirmPayment(id) {
 export async function updateOrderStatus(id, status) {
   if (USE_MOCK) {
     await wait(400);
-    const order = findMock(id);
+    const order = await findOrder(id);
 
     const statusDikenal =
       status === ORDER_STATUS.DIBATALKAN ||
@@ -176,7 +228,8 @@ export async function updateOrderStatus(id, status) {
     }
 
     order.status = status;
-    return salinDetail(order);
+    simpan(order);
+    return salinDetail(await findOrder(id));
   }
 
   const data = await api.patch(`/admin/orders/${id}/status`, { status });

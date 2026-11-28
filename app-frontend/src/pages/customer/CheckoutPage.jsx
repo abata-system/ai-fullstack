@@ -43,7 +43,7 @@ const CheckoutPage = () => {
                 items: items.map((i) => ({ menuId: i.id, qty: i.qty })),
             });
             clearCart();
-            navigate(`/order/${order.orderCode}`, { replace: true });
+            navigate(`/order/${order.id}`, { replace: true });
         } catch {
             setError('Pesanan gagal dikirim. Silakan coba lagi.');
             setSending(false);
