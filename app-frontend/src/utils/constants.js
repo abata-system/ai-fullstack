@@ -53,3 +53,5 @@ export const UPDATE_STEPS = [
   { key: "siap_kirim", label: "Siap diambil / dikirim" },
   { key: "selesai", label: "Selesai" },
 ];
+
+export const DELETABLE_STATUSES = [ORDER_STATUS.SELESAI, ORDER_STATUS.DIBATALKAN];

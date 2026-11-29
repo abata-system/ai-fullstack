@@ -418,15 +418,99 @@ export function PaymentConfirmForm({ order, onSaved }) {
   );
 }
 
+function ConfirmModal({ title, description, onConfirm, onCancel }) {
+  const modalButtonStyle = {
+    flex: 1,
+    height: "44px",
+    border: "none",
+    borderRadius: "8px",
+    backgroundColor: ORANGE,
+    color: "#FFFFFF",
+    fontFamily: FONT,
+    fontSize: "18px",
+    fontWeight: 600,
+    cursor: "pointer",
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      onClick={onCancel} 
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 50,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()} 
+        style={{
+          width: "100%",
+          maxWidth: "340px",
+          boxSizing: "border-box",
+          padding: "28px 24px",
+          borderRadius: "20px",
+          backgroundColor: "#FFFFFF",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
+          fontFamily: FONT,
+        }}
+      >
+        <h2
+          id="confirm-title"
+          style={{
+            margin: 0,
+            textAlign: "center",
+            fontSize: "20px",
+            fontWeight: 600,
+            color: "#000000",
+          }}
+        >
+          {title}
+        </h2>
+
+        {description && (
+          <p
+            style={{
+              margin: "10px 0 0",
+              textAlign: "center",
+              fontSize: "13px",
+              color: "#4B5563",
+            }}
+          >
+            {description}
+          </p>
+        )}
+
+        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
+          <button type="button" onClick={onConfirm} style={modalButtonStyle}>
+            Ya
+          </button>
+          <button type="button" onClick={onCancel} style={modalButtonStyle}>
+            Tidak
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Tombol aksi di halaman detail
 export default function StatusActions({
   order,
   onUpdated,
   onOpenUpdate,
-  onOpenPayment, 
+  onOpenPayment,
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false); 
 
   const dibatalkan = order.status === ORDER_STATUS.DIBATALKAN;
   const selesai = order.status === ORDER_STATUS.SELESAI;
@@ -435,26 +519,19 @@ export default function StatusActions({
   // Pesanan dibatalkan bersifat final: tidak ada aksi lagi
   if (dibatalkan) return null;
 
-  const jalankan = async (aksi, pesanKonfirmasi, pesanGagal) => {
-    if (!window.confirm(pesanKonfirmasi)) return;
+  const handleConfirmCancel = async () => {
+    setShowCancelConfirm(false);
 
     try {
       setLoading(true);
       setError("");
-      onUpdated(await aksi());
+      onUpdated(await updateOrderStatus(order.id, ORDER_STATUS.DIBATALKAN));
     } catch (err) {
-      setError(err.message || pesanGagal);
+      setError(err.message || "Gagal membatalkan pesanan.");
     } finally {
       setLoading(false);
     }
   };
-
-  const handleCancel = () =>
-    jalankan(
-      () => updateOrderStatus(order.id, ORDER_STATUS.DIBATALKAN),
-      "Batalkan pesanan ini? Pesanan yang dibatalkan tidak bisa dikembalikan.",
-      "Gagal membatalkan pesanan."
-    );
 
   return (
     <div>
@@ -473,12 +550,21 @@ export default function StatusActions({
       {!selesai && (
         <button
           type="button"
-          onClick={handleCancel}
+          onClick={() => setShowCancelConfirm(true)}
           disabled={loading}
           style={{ ...cancelButtonStyle(loading), marginTop: "12px" }}
         >
           Batalkan Pesanan
         </button>
+      )}
+
+      {showCancelConfirm && (
+        <ConfirmModal
+          title="Batalkan pesanan ini?"
+          description="Pesanan yang dibatalkan tidak bisa dikembalikan."
+          onConfirm={handleConfirmCancel}
+          onCancel={() => setShowCancelConfirm(false)}
+        />
       )}
     </div>
   );
