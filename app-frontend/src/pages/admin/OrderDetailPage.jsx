@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, UserRound } from "lucide-react";
 import StatusActions, {
   StatusUpdateForm,
-  PaymentConfirmForm, // BARU
+  PaymentConfirmForm, 
 } from "@/components/admin-orders/StatusActions.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
@@ -14,6 +14,26 @@ const CREAM = "#FFF1E5";
 
 const rupiah = (value) => formatRupiah(value).replace(/\s/g, "");
 
+const salinTeks = async (teks) => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    }
+    const area = document.createElement("textarea");
+    area.value = teks;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const berhasil = document.execCommand("copy");
+    document.body.removeChild(area);
+    return berhasil;
+  } catch {
+    return false;
+  }
+};
+
 export default function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -21,7 +41,8 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [view, setView] = useState("detail"); // "detail" | "update" | "payment"  // BARU
+  const [view, setView] = useState("detail"); // "detail" | "update" | "payment" 
+  const [tersalin, setTersalin] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -54,8 +75,8 @@ export default function OrderDetailPage() {
     0;
 
   const isUpdateView = view === "update";
-  const isPaymentView = view === "payment"; // BARU
-  const isSubView = isUpdateView || isPaymentView; // BARU
+  const isPaymentView = view === "payment"; 
+  const isSubView = isUpdateView || isPaymentView; 
 
   const handleBack = () => {
     if (isSubView) {
@@ -70,7 +91,14 @@ export default function OrderDetailPage() {
     setView("detail");
   };
 
-  // BARU: judul header mengikuti tampilan
+  // Salin alamat + tampilkan "Tersalin!" selama 2 detik
+  const handleSalinAlamat = async () => {
+    const berhasil = await salinTeks(order.address);
+    if (!berhasil) return;
+    setTersalin(true);
+    setTimeout(() => setTersalin(false), 2000);
+  };
+
   const headerTitle = isPaymentView
     ? "Konfirmasi Pembayaran"
     : isUpdateView
@@ -112,7 +140,7 @@ export default function OrderDetailPage() {
             </button>
           </div>
         ) : isPaymentView ? (
-          // BARU: tampilan konfirmasi pembayaran
+          // Tampilan konfirmasi pembayaran
           <PaymentConfirmForm order={order} onSaved={handleSaved} />
         ) : isUpdateView ? (
           <div className="pt-4">
@@ -166,8 +194,14 @@ export default function OrderDetailPage() {
                     <p className="mt-1">
                       {order.address}
                     </p>
-                    <button type="button" onClick={() => navigator.clipboard.writeText(order.address)} className="mt-2 font-semibold underline">
-                      Salin alamat
+                    <button
+                      type="button"
+                      onClick={handleSalinAlamat}
+                      className={`mt-2 font-semibold underline ${
+                        tersalin ? "text-green-600" : "text-blue-600 hover:text-blue-800"
+                      }`}
+                    >
+                      {tersalin ? "Tersalin!" : "Salin alamat"}
                     </button>
                   </>
                 )}
@@ -211,7 +245,7 @@ export default function OrderDetailPage() {
                 order={order}
                 onUpdated={setOrder}
                 onOpenUpdate={() => setView("update")}
-                onOpenPayment={() => setView("payment")} // BARU
+                onOpenPayment={() => setView("payment")} 
               />
             </div>
           </>
