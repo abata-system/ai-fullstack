@@ -8,6 +8,7 @@ import MenuDetailPage from './pages/customer/MenuDetailPage';
 import CartPage from './pages/customer/CartPage';
 import CheckoutPage from "./pages/customer/CheckoutPage";
 import OrderSuccessPage from "./pages/customer/OrderSuccessPage";
+import TrackOrderPage from "./pages/customer/TrackOrderPage";
 import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
@@ -33,6 +34,7 @@ function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/order/:id" element={<OrderSuccessPage />} />
+        <Route path="/track" element={<TrackOrderPage />} />
 
         <Route
           path="/admin/login"

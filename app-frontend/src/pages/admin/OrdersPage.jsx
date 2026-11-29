@@ -101,46 +101,48 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 py-4 shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("semua");
-              setKeyword("");
-              exitSelectMode();
-              loadOrders();
-            }}
-            aria-label="Kembali ke tampilan awal"
-            className="rounded p-1 hover:bg-gray-100"
-          >
-            <ArrowLeft size={28} strokeWidth={1.8} />
-          </button>
-          <h1 className="text-lg font-semibold">Daftar Pesanan</h1>
-        </div>
+    <div className="flex min-h-full flex-col">
+      <header className="sticky top-0 z-10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("semua");
+                setKeyword("");
+                exitSelectMode();
+                loadOrders();
+              }}
+              aria-label="Kembali ke tampilan awal"
+              className="rounded p-1 hover:bg-gray-100"
+            >
+              <ArrowLeft size={28} strokeWidth={1.8} />
+            </button>
+            <h1 className="text-lg font-semibold">Daftar Pesanan</h1>
+          </div>
 
-        {selectMode ? (
-          <button
-            type="button"
-            onClick={exitSelectMode}
-            className="text-sm font-semibold text-abata-ink"
-          >
-            Batal
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setSelectMode(true)}
-            disabled={!hasDeletable}
-            className="text-sm font-semibold text-red-600 disabled:opacity-40"
-          >
-            Hapus
-          </button>
-        )}
+          {selectMode ? (
+            <button
+              type="button"
+              onClick={exitSelectMode}
+              className="text-sm font-semibold text-abata-ink"
+            >
+              Batal
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSelectMode(true)}
+              disabled={!hasDeletable}
+              className="text-sm font-semibold text-red-600 disabled:opacity-40"
+            >
+              Hapus
+            </button>
+          )}
+        </div>
       </header>
 
-      <section className={`px-5 pt-5 ${selectMode ? "pb-28" : "pb-8"}`}>
+      <section className="mx-auto w-full max-w-3xl px-5 pb-8 pt-5">
         <div role="tablist" className="flex justify-between gap-2 px-1">
           {ORDER_TABS.map(({ key, label }) => {
             const active = tab === key;
@@ -204,7 +206,7 @@ export default function OrdersPage() {
 
       {/* Bar aksi saat mode pilih */}
       {selectMode && (
-        <div className="fixed inset-x-0 bottom-0 bg-white shadow-[0_-2px_6px_rgba(0,0,0,0.12)]">
+        <div className="sticky bottom-0 mt-auto bg-white shadow-[0_-2px_6px_rgba(0,0,0,0.12)]">
           <div className="mx-auto max-w-3xl p-4">
             <button
               type="button"

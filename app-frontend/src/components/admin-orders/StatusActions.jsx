@@ -151,21 +151,18 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
 // Tampilan "Update Status Pesanan"
 export function StatusUpdateForm({ order, onSaved }) {
-  const [selected, setSelected] = useState(NEXT_STATUS[order.status] ?? order.status);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const next = NEXT_STATUS[order.status];
+  const nextLabel = UPDATE_STEPS.find((s) => s.key === next)?.label;
   const sudahDibayar = order.paymentStatus === PAYMENT_STATUS.DIBAYAR;
-  const tidakBerubah = selected === order.status;
 
   const handleSave = async () => {
-    if (tidakBerubah) return;
-
     try {
       setLoading(true);
       setError("");
-      const updated = await updateOrderStatus(order.id, selected);
-      onSaved(updated);
+      onSaved(await updateOrderStatus(order.id, next));
     } catch (err) {
       setError(err.message || "Gagal memperbarui status.");
     } finally {
@@ -201,34 +198,24 @@ export function StatusUpdateForm({ order, onSaved }) {
       <div style={{ padding: "0 12px" }}>
         <StatusStepper
           currentStatus={order.status}
-          selectedStatus={selected}
-          onSelect={setSelected}
-          disabled={!sudahDibayar || loading}
+          selectedStatus={order.status}
+          onSelect={() => {}}
+          disabled
         />
       </div>
 
-      <p
-        style={{
-          margin: "20px 0 0",
-          textAlign: "center",
-          fontFamily: FONT,
-          fontSize: "11px",
-          color: "#8A8A8A",
-        }}
-      >
-        Ketuk salah satu tahap untuk memilih status.
-      </p>
-
       <div style={{ marginTop: "24px" }}>
         <ErrorMessage message={error} />
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={loading || tidakBerubah}
-          style={buttonStyle(loading || tidakBerubah)}
-        >
-          {loading ? "Menyimpan..." : "Simpan Perubahan"}
-        </button>
+        {next && (
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={loading || !sudahDibayar}
+            style={buttonStyle(loading || !sudahDibayar)}
+          >
+            {loading ? "Menyimpan..." : `Ubah ke: ${nextLabel}`}
+          </button>
+        )}
       </div>
     </div>
   );
