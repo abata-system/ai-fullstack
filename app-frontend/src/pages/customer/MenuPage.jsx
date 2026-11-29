@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import MenuCard from '../../components/customer/MenuCard';
 import { getMenu } from '../../services/customerApi';
 
+let cachedMenus = null;
+
 const categories = [
     'Paket Nasi Kebuli',
     'Paket Nasi Putih',
@@ -9,18 +11,18 @@ const categories = [
 ];
 
 const MenuPage = () => {
-    const [menus, setMenus] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [menus, setMenus] = useState(cachedMenus || []);
+    const [loading, setLoading] = useState(!cachedMenus);
     const [error, setError] = useState('');
 
     useEffect(() => {
         const fetchMenu = async () => {
             try {
-                setLoading(true);
                 const data = await getMenu();
+                cachedMenus = data;
                 setMenus(data);
             } catch (err) {
-                setError('Gagal mengambil data menu. Silakan coba kembali.');
+                if (!cachedMenus) setError('Gagal mengambil data menu. Silakan coba kembali.');
                 console.error('Error mengambil menu:', err);
             } finally {
                 setLoading(false);
@@ -81,7 +83,7 @@ const MenuPage = () => {
                                 {category}
                             </h2>
 
-                            <div div className="grid grid-cols-3 gap-3 md:gap-4 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+                            <div className="grid grid-cols-3 gap-3 md:gap-4 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
                                 {categoryMenus.map((menu) => (
                                     <MenuCard
                                         key={menu.id}
