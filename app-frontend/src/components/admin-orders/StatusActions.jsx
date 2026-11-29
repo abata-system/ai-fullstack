@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, UserRound } from "lucide-react";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
   NEXT_STATUS,
@@ -7,16 +7,19 @@ import {
   PAYMENT_STATUS,
   UPDATE_STEPS,
 } from "@/utils/constants.js";
-import { formatTanggalJam } from "@/utils/format.js";
+import { formatRupiah, formatTanggalJam } from "@/utils/format.js";
 
 const ORANGE = "#F47B20";
 const RED = "#DC2626";
 const GRAY = "#C9C9C9";
 const GRAY_TEXT = "#BDBDBD";
+const PEACH = "#FFD9B8";
 const FONT = '"Poppins", system-ui, sans-serif';
 
 const CIRCLE = 28;
 const LINE_HEIGHT = 40;
+
+const rupiah = (value) => formatRupiah(value).replace(/\s/g, "");
 
 const buttonStyle = (loading) => ({
   width: "100%",
@@ -64,7 +67,6 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
   return (
     <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {UPDATE_STEPS.map((step, index) => {
-        
         const done =
           index < selectedIndex || (index === selectedIndex && index === currentIndex);
         const target = index === selectedIndex && index !== currentIndex;
@@ -149,7 +151,6 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
 // Tampilan "Update Status Pesanan"
 export function StatusUpdateForm({ order, onSaved }) {
-  
   const [selected, setSelected] = useState(NEXT_STATUS[order.status] ?? order.status);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -233,8 +234,197 @@ export function StatusUpdateForm({ order, onSaved }) {
   );
 }
 
+export function PaymentConfirmForm({ order, onSaved }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const total =
+    order?.total ??
+    order?.items?.reduce((sum, item) => sum + item.price * item.qty, 0) ??
+    0;
+  const sudahDibayar = order.paymentStatus === PAYMENT_STATUS.DIBAYAR;
+
+  const handleMarkPaid = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const updated = await confirmPayment(order.id);
+      onSaved(updated);
+    } catch (err) {
+      setError(err.message || "Gagal mengonfirmasi pembayaran.");
+      setLoading(false);
+    }
+  };
+
+  const sectionTitle = {
+    margin: 0,
+    fontFamily: FONT,
+    fontSize: "16px",
+    fontWeight: 600,
+    color: "#111111",
+  };
+
+  return (
+    <div style={{ fontFamily: FONT }}>
+      {/* Informasi pelanggan */}
+      <h2 style={{ ...sectionTitle, marginBottom: "12px" }}>Informasi pelanggan</h2>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "stretch",
+          borderRadius: "12px",
+          backgroundColor: "#FFFFFF",
+          border: "1.5px solid #111111",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "12px 16px",
+            borderRight: "1.5px solid #111111",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "36px",
+              height: "36px",
+              borderRadius: "9999px",
+              backgroundColor: "#111111",
+              color: "#FFFFFF",
+            }}
+          >
+            <UserRound size={20} />
+          </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            padding: "12px 16px",
+          }}
+        >
+          <span style={{ fontSize: "14px", fontWeight: 600 }}>
+            {order.customer?.name ?? "-"}
+          </span>
+          <span style={{ marginTop: "2px", fontSize: "10px", color: "#1F2937" }}>
+            {order.customer?.phone ?? "-"}
+          </span>
+        </div>
+      </div>
+
+      {/* Kode + total */}
+      <div style={{ marginTop: "28px", textAlign: "center" }}>
+        <div style={{ fontSize: "32px", fontWeight: 700, color: ORANGE }}>
+          {order.code}
+        </div>
+        <div style={{ fontSize: "10px", color: "#111111" }}>
+          {formatTanggalJam(order.createdAt)}
+        </div>
+
+        <div style={{ marginTop: "20px", fontSize: "18px", fontWeight: 600 }}>
+          Total Pesanan:
+        </div>
+        <div
+          style={{
+            fontSize: "36px",
+            fontWeight: 700,
+            lineHeight: 1.2,
+            color: ORANGE,
+          }}
+        >
+          {rupiah(total)}
+        </div>
+      </div>
+
+      {/* Daftar pesanan */}
+      <h2 style={{ ...sectionTitle, margin: "28px 0 12px" }}>Pesanan</h2>
+      <div
+        style={{
+          padding: "16px",
+          borderRadius: "12px",
+          backgroundColor: "#FFFFFF",
+          border: "1px solid #9CA3AF",
+        }}
+      >
+        <ul
+          style={{
+            margin: 0,
+            padding: 0,
+            listStyle: "none",
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+          }}
+        >
+          {order.items.map((item) => (
+            <li
+              key={item.id}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: "12px",
+                fontSize: "13px",
+              }}
+            >
+              <span>
+                {item.name} x{item.qty}
+              </span>
+              <span style={{ flexShrink: 0 }}>{rupiah(item.price * item.qty)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Aksi */}
+      <div
+        style={{
+          marginTop: "28px",
+          padding: "28px 16px 16px",
+          borderRadius: "16px",
+          backgroundColor: PEACH,
+          textAlign: "center",
+        }}
+      >
+        <p style={{ margin: 0, fontSize: "18px", fontWeight: 600, color: ORANGE }}>
+          {sudahDibayar ? "Pembayaran sudah dikonfirmasi" : "Pembayaran sudah diterima?"}
+        </p>
+
+        <div style={{ marginTop: "24px" }}>
+          <ErrorMessage message={error} />
+          <button
+            type="button"
+            onClick={handleMarkPaid}
+            disabled={loading || sudahDibayar}
+            style={{
+              ...buttonStyle(loading || sudahDibayar),
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+            }}
+          >
+            <Check size={20} />
+            {loading ? "Menyimpan..." : "Tandai Sudah Dibayar"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Tombol aksi di halaman detail
-export default function StatusActions({ order, onUpdated, onOpenUpdate }) {
+export default function StatusActions({
+  order,
+  onUpdated,
+  onOpenUpdate,
+  onOpenPayment, 
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -259,13 +449,6 @@ export default function StatusActions({ order, onUpdated, onOpenUpdate }) {
     }
   };
 
-  const handleConfirmPayment = () =>
-    jalankan(
-      () => confirmPayment(order.id),
-      "Tandai pesanan ini sudah dibayar?",
-      "Gagal mengonfirmasi pembayaran."
-    );
-
   const handleCancel = () =>
     jalankan(
       () => updateOrderStatus(order.id, ORDER_STATUS.DIBATALKAN),
@@ -279,7 +462,7 @@ export default function StatusActions({ order, onUpdated, onOpenUpdate }) {
 
       <button
         type="button"
-        onClick={belumDibayar ? handleConfirmPayment : onOpenUpdate}
+        onClick={belumDibayar ? onOpenPayment : onOpenUpdate}
         disabled={loading}
         style={buttonStyle(loading)}
       >

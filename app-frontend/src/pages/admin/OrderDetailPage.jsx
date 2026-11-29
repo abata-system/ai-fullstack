@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, UserRound } from "lucide-react";
-import StatusActions, { StatusUpdateForm } from "@/components/admin-orders/StatusActions.jsx";
+import StatusActions, {
+  StatusUpdateForm,
+  PaymentConfirmForm, // BARU
+} from "@/components/admin-orders/StatusActions.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
 import { getOrderDetail } from "@/services/adminApi";
@@ -18,7 +21,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [view, setView] = useState("detail"); // "detail" | "update"
+  const [view, setView] = useState("detail"); // "detail" | "update" | "payment"  // BARU
 
   useEffect(() => {
     let ignore = false;
@@ -51,9 +54,11 @@ export default function OrderDetailPage() {
     0;
 
   const isUpdateView = view === "update";
+  const isPaymentView = view === "payment"; // BARU
+  const isSubView = isUpdateView || isPaymentView; // BARU
 
   const handleBack = () => {
-    if (isUpdateView) {
+    if (isSubView) {
       setView("detail");
     } else {
       navigate("/admin/orders");
@@ -65,6 +70,13 @@ export default function OrderDetailPage() {
     setView("detail");
   };
 
+  // BARU: judul header mengikuti tampilan
+  const headerTitle = isPaymentView
+    ? "Konfirmasi Pembayaran"
+    : isUpdateView
+      ? "Update Status Pesanan"
+      : "Daftar Pesanan";
+
   return (
     <div style={{ minHeight: "100%", backgroundColor: CREAM }}>
       {/* Header */}
@@ -73,14 +85,12 @@ export default function OrderDetailPage() {
           <button
             type="button"
             onClick={handleBack}
-            aria-label={isUpdateView ? "Kembali ke detail pesanan" : "Kembali ke daftar pesanan"}
+            aria-label={isSubView ? "Kembali ke detail pesanan" : "Kembali ke daftar pesanan"}
             className="rounded p-1 hover:bg-gray-100"
           >
             <ArrowLeft size={28} strokeWidth={1.8} />
           </button>
-          <h1 className="text-lg font-semibold">
-            {isUpdateView ? "Update Status Pesanan" : "Daftar Pesanan"}
-          </h1>
+          <h1 className="text-lg font-semibold">{headerTitle}</h1>
         </div>
       </header>
 
@@ -101,6 +111,9 @@ export default function OrderDetailPage() {
               Kembali ke daftar pesanan
             </button>
           </div>
+        ) : isPaymentView ? (
+          // BARU: tampilan konfirmasi pembayaran
+          <PaymentConfirmForm order={order} onSaved={handleSaved} />
         ) : isUpdateView ? (
           <div className="pt-4">
             <StatusUpdateForm order={order} onSaved={handleSaved} />
@@ -198,6 +211,7 @@ export default function OrderDetailPage() {
                 order={order}
                 onUpdated={setOrder}
                 onOpenUpdate={() => setView("update")}
+                onOpenPayment={() => setView("payment")} // BARU
               />
             </div>
           </>
