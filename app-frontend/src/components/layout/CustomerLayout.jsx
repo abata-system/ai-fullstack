@@ -129,14 +129,9 @@ const CustomerLayout = () => {
                     <ClipboardList size={26} />
                 </NavLink>
 
-                {/* Tombol tanya AI (belum ada fungsinya) */}
-                <button
-                    type="button"
-                    aria-label="Tanya AI"
-                    className="p-2 text-[#3D251C]/60"
-                >
+                <NavLink to="/chat" aria-label="Tanya AI" className={navClass}>
                     <MessageCircle size={26} />
-                </button>
+                </NavLink>
             </nav>
         </div>
     );

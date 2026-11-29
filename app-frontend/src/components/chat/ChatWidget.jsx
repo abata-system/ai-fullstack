@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Bot, Send, UserRound } from 'lucide-react';
+import { sendChat } from '../../services/chatApi';
+
+const ChatWidget = () => {
+    const navigate = useNavigate();
+    const [messages, setMessages] = useState([
+        { from: 'ai', text: 'Halo! Ada yang bisa dibantu?' },
+    ]);
+    const [input, setInput] = useState('');
+    const [sending, setSending] = useState(false);
+    const bottomRef = useRef(null);
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView();
+    }, [messages, sending]);
+
+    const handleSend = async (e) => {
+        e.preventDefault();
+        const text = input.trim();
+        if (!text || sending) return;
+
+        setMessages((prev) => [...prev, { from: 'user', text }]);
+        setInput('');
+        setSending(true);
+
+        let reply;
+        try {
+            reply = await sendChat(text);
+        } catch {
+            reply = 'Pesan gagal dikirim. Coba lagi ya.';
+        }
+        setMessages((prev) => [...prev, { from: 'ai', text: reply }]);
+        setSending(false);
+    };
+
+    return (
+        <main className="flex h-dvh flex-col bg-[#FFF0DF]">
+            <header className="flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+                <button onClick={() => navigate('/')} aria-label="Kembali">
+                    <ArrowLeft size={26} />
+                </button>
+                <Bot size={34} className="text-sky-600" />
+                <div>
+                    <h1 className="text-lg font-bold">Asisten AI Abata</h1>
+                    <p className="text-xs text-gray-500">
+                        <span className="text-green-500">●</span> Online
+                    </p>
+                </div>
+            </header>
+
+            <div className="flex-1 overflow-y-auto">
+                <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
+                    {messages.map((m, i) => {
+                        const isUser = m.from === 'user';
+                        const Icon = isUser ? UserRound : Bot;
+
+                        return (
+                            <div key={i} className={`flex items-start gap-2 ${isUser ? 'flex-row-reverse' : ''}`}>
+                                <Icon className={`h-8 w-8 shrink-0 ${isUser ? 'text-[#F36F21]' : 'text-sky-600'}`} />
+                                <p className={`max-w-[75%] whitespace-pre-wrap break-words rounded-xl px-4 py-3 md:text-lg ${isUser ? 'bg-[#F97316] text-white' : 'bg-gray-300 text-black'}`}>
+                                    {m.text}
+                                </p>
+                            </div>
+                        );
+                    })}
+                    {sending && <p className="text-sm text-gray-500">Sedang mengetik...</p>}
+                    <div ref={bottomRef} />
+                </div>
+            </div>
+
+            <form onSubmit={handleSend} className="bg-white p-3">
+                <div className="mx-auto flex w-full max-w-3xl gap-2">
+                    <input
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        placeholder="Tulis pesan..."
+                        aria-label="Tulis pesan"
+                        className="min-w-0 flex-1 rounded-full border border-gray-300 bg-white px-4 py-3"
+                    />
+                    <button type="submit" disabled={sending || !input.trim()} aria-label="Kirim" className="rounded-full bg-[#F97316] p-3 text-white disabled:opacity-50">
+                        <Send size={22} />
+                    </button>
+                </div>
+            </form>
+        </main>
+    );
+};
+
+export default ChatWidget;
