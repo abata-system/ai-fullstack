@@ -9,6 +9,7 @@ import CartPage from './pages/customer/CartPage';
 import CheckoutPage from "./pages/customer/CheckoutPage";
 import OrderSuccessPage from "./pages/customer/OrderSuccessPage";
 import TrackOrderPage from "./pages/customer/TrackOrderPage";
+import ChatWidget from "./components/chat/ChatWidget";
 import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
@@ -35,6 +36,7 @@ function App() {
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/order/:id" element={<OrderSuccessPage />} />
         <Route path="/track" element={<TrackOrderPage />} />
+        <Route path="/chat" element={<ChatWidget />} />
 
         <Route
           path="/admin/login"
