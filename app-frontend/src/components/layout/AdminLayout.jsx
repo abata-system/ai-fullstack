@@ -53,6 +53,19 @@ const iconBoxStyle = {
   flexShrink: 0,
 };
 
+const modalButtonStyle = {
+  flex: 1,
+  height: "44px",
+  border: "none",
+  borderRadius: "8px",
+  backgroundColor: ORANGE,
+  color: "#FFFFFF",
+  fontFamily: FONT,
+  fontSize: "18px",
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
 function Brand() {
   const [logoError, setLogoError] = useState(false);
 
@@ -117,13 +130,72 @@ function Brand() {
   );
 }
 
+function LogoutConfirmModal({ onConfirm, onCancel }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="logout-title"
+      onClick={onCancel} 
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 50,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()} 
+        style={{
+          width: "100%",
+          maxWidth: "340px",
+          boxSizing: "border-box",
+          padding: "28px 24px",
+          borderRadius: "20px",
+          backgroundColor: "#FFFFFF",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
+          fontFamily: FONT,
+        }}
+      >
+        <h2
+          id="logout-title"
+          style={{
+            margin: 0,
+            textAlign: "center",
+            fontSize: "20px",
+            fontWeight: 600,
+            color: "#000000",
+          }}
+        >
+          Anda yakin ingin keluar?
+        </h2>
+
+        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
+          <button type="button" onClick={onConfirm} style={modalButtonStyle}>
+            Ya
+          </button>
+          <button type="button" onClick={onCancel} style={modalButtonStyle}>
+            Tidak
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const handleLogout = () => {
+  const handleConfirmLogout = () => {
+    setShowLogoutConfirm(false);
     logout();
-    navigate("/admin/login");
+    navigate("/admin/login", { replace: true });
   };
 
   return (
@@ -165,7 +237,11 @@ export default function AdminLayout() {
             </NavLink>
           ))}
 
-          <button type="button" onClick={handleLogout} style={itemStyle(false)}>
+          <button
+            type="button"
+            onClick={() => setShowLogoutConfirm(true)}
+            style={itemStyle(showLogoutConfirm)}
+          >
             <span style={iconBoxStyle}>
               <LogOut size={22} strokeWidth={1.8} />
             </span>
@@ -185,6 +261,13 @@ export default function AdminLayout() {
       >
         <Outlet />
       </main>
+
+      {showLogoutConfirm && (
+        <LogoutConfirmModal
+          onConfirm={handleConfirmLogout}
+          onCancel={() => setShowLogoutConfirm(false)}
+        />
+      )}
     </div>
   );
 }
