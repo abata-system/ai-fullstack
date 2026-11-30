@@ -13,6 +13,7 @@ import ChatWidget from "./components/chat/ChatWidget";
 import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
+import OfflineOrderPage from "./pages/admin/OfflineOrderPage";
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -47,7 +48,7 @@ function App() {
           }
         />
 
-        {/* Semua halaman admin di bawah ini wajib login */}
+        {/* Semua halaman admin wajib login */}
         <Route
           path="/admin"
           element={
@@ -59,10 +60,7 @@ function App() {
           <Route index element={<Navigate to="orders" replace />} />
           <Route path="/admin/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path="/admin/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
-          <Route
-            path="orders/offline"
-            element={<div className="p-6 text-sm text-gray-600">Input pesanan offline akan dibuat.</div>}
-          />
+          <Route path="orders/offline" element={<OfflineOrderPage />} />
           <Route
             path="menu"
             element={<div className="p-6 text-sm text-gray-600">Kelola menu akan dibuat.</div>}
