@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, UserRound } from "lucide-react";
-import StatusActions, { StatusUpdateForm } from "@/components/admin-orders/StatusActions.jsx";
+import StatusActions, {
+  StatusUpdateForm,
+  PaymentConfirmForm, 
+} from "@/components/admin-orders/StatusActions.jsx";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
 import { getOrderDetail } from "@/services/adminApi";
@@ -11,6 +14,26 @@ const CREAM = "#FFF1E5";
 
 const rupiah = (value) => formatRupiah(value).replace(/\s/g, "");
 
+const salinTeks = async (teks) => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(teks);
+      return true;
+    }
+    const area = document.createElement("textarea");
+    area.value = teks;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const berhasil = document.execCommand("copy");
+    document.body.removeChild(area);
+    return berhasil;
+  } catch {
+    return false;
+  }
+};
+
 export default function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -18,7 +41,8 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [view, setView] = useState("detail"); 
+  const [view, setView] = useState("detail"); // "detail" | "update" | "payment" 
+  const [tersalin, setTersalin] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -51,9 +75,11 @@ export default function OrderDetailPage() {
     0;
 
   const isUpdateView = view === "update";
+  const isPaymentView = view === "payment"; 
+  const isSubView = isUpdateView || isPaymentView; 
 
   const handleBack = () => {
-    if (isUpdateView) {
+    if (isSubView) {
       setView("detail");
     } else {
       navigate("/admin/orders");
@@ -64,6 +90,20 @@ export default function OrderDetailPage() {
     setOrder(updated);
     setView("detail");
   };
+
+  // Salin alamat + tampilkan "Tersalin!" selama 2 detik
+  const handleSalinAlamat = async () => {
+    const berhasil = await salinTeks(order.address);
+    if (!berhasil) return;
+    setTersalin(true);
+    setTimeout(() => setTersalin(false), 2000);
+  };
+
+  const headerTitle = isPaymentView
+    ? "Konfirmasi Pembayaran"
+    : isUpdateView
+      ? "Update Status Pesanan"
+      : "Daftar Pesanan";
 
   return (
     <div style={{ minHeight: "100%", backgroundColor: CREAM }}>
@@ -77,14 +117,12 @@ export default function OrderDetailPage() {
           <button
             type="button"
             onClick={handleBack}
-            aria-label={isUpdateView ? "Kembali ke detail pesanan" : "Kembali ke daftar pesanan"}
+            aria-label={isSubView ? "Kembali ke detail pesanan" : "Kembali ke daftar pesanan"}
             className="rounded p-1 hover:bg-gray-100"
           >
             <ArrowLeft size={28} strokeWidth={1.8} />
           </button>
-          <h1 className="text-lg font-semibold">
-            {isUpdateView ? "Update Status Pesanan" : "Daftar Pesanan"}
-          </h1>
+          <h1 className="text-lg font-semibold">{headerTitle}</h1>
         </div>
       </header>
 
@@ -109,6 +147,9 @@ export default function OrderDetailPage() {
               Kembali ke daftar pesanan
             </button>
           </div>
+        ) : isPaymentView ? (
+          // Tampilan konfirmasi pembayaran
+          <PaymentConfirmForm order={order} onSaved={handleSaved} />
         ) : isUpdateView ? (
           <StatusUpdateForm order={order} onSaved={handleSaved} />
         ) : (
@@ -149,6 +190,31 @@ export default function OrderDetailPage() {
               </div>
             </div>
 
+            {order.pickupMethod && (
+              <div className="mt-4 rounded-xl bg-white p-4 text-sm">
+                <p className="font-semibold">
+                  {order.pickupMethod === "ojek_online" ? "Ojek Online" : "Ambil Sendiri"}
+                </p>
+                {order.address && (
+                  <>
+                    <p className="mt-1">
+                      {order.address}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleSalinAlamat}
+                      className={`mt-2 font-semibold underline ${
+                        tersalin ? "text-green-600" : "text-blue-600 hover:text-blue-800"
+                      }`}
+                    >
+                      {tersalin ? "Tersalin!" : "Salin alamat"}
+                    </button>
+                  </>
+                )}
+                {order.note && <p className="mt-2">Catatan: {order.note}</p>}
+              </div>
+            )}
+
             {/* Pesanan */}
             <h2 className="mb-3 mt-7 text-base font-semibold">Pesanan</h2>
             <div
@@ -185,6 +251,7 @@ export default function OrderDetailPage() {
                 order={order}
                 onUpdated={setOrder}
                 onOpenUpdate={() => setView("update")}
+                onOpenPayment={() => setView("payment")} 
               />
             </div>
           </>
