@@ -127,15 +127,15 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
       {groups.map(([kategori, items]) => (
         <section key={kategori} className="mt-3">
           <h3 className="text-base font-semibold text-orange-500">{kategori}</h3>
-          <div className="-mx-5 mt-2 flex snap-x gap-3 overflow-x-auto px-5 pb-3 pt-1">
+          <div className="-mx-5 mt-2 flex snap-x scroll-pl-5 gap-3 overflow-x-auto px-5 pb-3 pt-1 md:gap-4 [&::-webkit-scrollbar]:hidden scrollbar-none">
             {items.map((menu) => {
               const jumlah = qty[menu.id] || 0;
-              const habis = menu.available === false;
+              const habis = menu.isAvailable === false;
 
               return (
                 <div
                   key={menu.id}
-                  className={`w-36 shrink-0 snap-start rounded-xl bg-white p-2 shadow-[0_2px_8px_rgba(0,0,0,0.15)] ${
+                  className={`w-35 shrink-0 snap-start rounded-xl bg-white p-2 shadow-[0_2px_8px_rgba(0,0,0,0.15)] sm:w-55 lg:w-70 ${
                     habis ? "opacity-50" : ""
                   }`}
                 >
@@ -143,10 +143,10 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
                     <img
                       src={menu.image}
                       alt={menu.name}
-                      className="h-20 w-full rounded-lg object-cover"
+                      className="aspect-4/3 w-full rounded-lg object-cover"
                     />
                   ) : (
-                    <div className="h-20 w-full rounded-lg bg-gray-100" />
+                    <div className="aspect-4/3 w-full rounded-lg bg-gray-100" />
                   )}
 
                   <p className="mt-2 text-sm font-semibold leading-tight">{menu.name}</p>

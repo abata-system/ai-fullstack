@@ -52,7 +52,7 @@ export default function OfflineOrderPage() {
   return (
     <div style={{ minHeight: "100%", backgroundColor: CREAM }}>
       <header className="sticky top-0 z-10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-4">
+        <div className="flex items-center gap-3 px-5 py-4">
           <button
             type="button"
             onClick={() => navigate("/admin/orders")}
@@ -65,7 +65,7 @@ export default function OfflineOrderPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-xl px-5 pb-10 pt-5">
+      <div className="px-5 pb-10 pt-5">
         {loading ? (
           <div className="flex justify-center py-16">
             <Spinner />
