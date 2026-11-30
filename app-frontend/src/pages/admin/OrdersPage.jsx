@@ -103,7 +103,7 @@ export default function OrdersPage() {
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -142,7 +142,7 @@ export default function OrdersPage() {
         </div>
       </header>
 
-      <section className="mx-auto w-full max-w-3xl px-5 pb-8 pt-5">
+      <section className="w-full px-5 pb-8 pt-5">
         <div role="tablist" className="flex justify-between gap-2 px-1">
           {ORDER_TABS.map(({ key, label }) => {
             const active = tab === key;
@@ -204,10 +204,9 @@ export default function OrdersPage() {
         </div>
       </section>
 
-      {/* Bar aksi saat mode pilih */}
       {selectMode && (
         <div className="sticky bottom-0 mt-auto bg-white shadow-[0_-2px_6px_rgba(0,0,0,0.12)]">
-          <div className="mx-auto max-w-3xl p-4">
+          <div className="p-4">
             <button
               type="button"
               disabled={selectedIds.length === 0}
