@@ -109,11 +109,7 @@ export default function OrderDetailPage() {
     <div style={{ minHeight: "100%", backgroundColor: CREAM }}>
       {/* Header */}
       <header className="sticky top-0 z-10 bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <div
-          className={`flex items-center gap-3 py-4 ${
-            isUpdateView ? "w-full px-6" : "mx-auto max-w-3xl px-5"
-          }`}
-        >
+        <div className="flex w-full items-center gap-3 px-6 py-4">
           <button
             type="button"
             onClick={handleBack}
@@ -126,11 +122,7 @@ export default function OrderDetailPage() {
         </div>
       </header>
 
-      <div
-        className={
-          isUpdateView ? "w-full px-6 pb-10 pt-5" : "mx-auto max-w-xl px-5 pb-10 pt-5"
-        }
-      >
+      <div className="w-full px-6 pb-10 pt-5">
         {loading ? (
           <div className="flex justify-center py-16">
             <Spinner />
