@@ -72,17 +72,18 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
         const target = index === selectedIndex && index !== currentIndex;
         const reached = index <= selectedIndex;
         const isLast = index === UPDATE_STEPS.length - 1;
+        const locked = disabled || index < currentIndex;
 
         return (
           <li
             key={step.key}
             role="button"
-            tabIndex={disabled ? -1 : 0}
+            tabIndex={locked ? -1 : 0}
             aria-pressed={index === selectedIndex}
-            aria-disabled={disabled}
-            onClick={() => !disabled && onSelect(step.key)}
+            aria-disabled={locked}
+            onClick={() => !locked && onSelect(step.key)}
             onKeyDown={(e) => {
-              if (!disabled && (e.key === "Enter" || e.key === " ")) {
+              if (!locked && (e.key === "Enter" || e.key === " ")) {
                 e.preventDefault();
                 onSelect(step.key);
               }
@@ -91,7 +92,7 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
               display: "flex",
               alignItems: "flex-start",
               gap: "16px",
-              cursor: disabled ? "default" : "pointer",
+              cursor: locked ? "default" : "pointer",
             }}
           >
             <div
@@ -151,21 +152,20 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
 // Tampilan "Update Status Pesanan"
 export function StatusUpdateForm({ order, onSaved }) {
-  const [selected, setSelected] = useState(NEXT_STATUS[order.status] ?? order.status);
+  const [selected, setSelected] = useState(
+    NEXT_STATUS[order.status] ?? order.status
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const sudahDibayar = order.paymentStatus === PAYMENT_STATUS.DIBAYAR;
-  const tidakBerubah = selected === order.status;
+  const berubah = selected !== order.status;
 
   const handleSave = async () => {
-    if (tidakBerubah) return;
-
     try {
       setLoading(true);
       setError("");
-      const updated = await updateOrderStatus(order.id, selected);
-      onSaved(updated);
+      onSaved(await updateOrderStatus(order.id, selected));
     } catch (err) {
       setError(err.message || "Gagal memperbarui status.");
     } finally {
@@ -203,29 +203,17 @@ export function StatusUpdateForm({ order, onSaved }) {
           currentStatus={order.status}
           selectedStatus={selected}
           onSelect={setSelected}
-          disabled={!sudahDibayar || loading}
+          disabled={loading}
         />
       </div>
-
-      <p
-        style={{
-          margin: "20px 0 0",
-          textAlign: "center",
-          fontFamily: FONT,
-          fontSize: "11px",
-          color: "#8A8A8A",
-        }}
-      >
-        Ketuk salah satu tahap untuk memilih status.
-      </p>
 
       <div style={{ marginTop: "24px" }}>
         <ErrorMessage message={error} />
         <button
           type="button"
           onClick={handleSave}
-          disabled={loading || tidakBerubah}
-          style={buttonStyle(loading || tidakBerubah)}
+          disabled={loading || !sudahDibayar || !berubah}
+          style={buttonStyle(loading || !sudahDibayar || !berubah)}
         >
           {loading ? "Menyimpan..." : "Simpan Perubahan"}
         </button>
@@ -437,7 +425,7 @@ function ConfirmModal({ title, description, onConfirm, onCancel }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
-      onClick={onCancel} 
+      onClick={onCancel}
       style={{
         position: "fixed",
         inset: 0,
@@ -450,7 +438,7 @@ function ConfirmModal({ title, description, onConfirm, onCancel }) {
       }}
     >
       <div
-        onClick={(e) => e.stopPropagation()} 
+        onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
           maxWidth: "340px",
@@ -510,7 +498,7 @@ export default function StatusActions({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false); 
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const dibatalkan = order.status === ORDER_STATUS.DIBATALKAN;
   const selesai = order.status === ORDER_STATUS.SELESAI;

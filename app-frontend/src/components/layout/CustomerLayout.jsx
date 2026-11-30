@@ -1,10 +1,42 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Home, ShoppingBasket, ClipboardList, MessageCircle, Menu, UserRound } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 
 const CustomerLayout = () => {
     const { totalQty } = useCart();
+    const { pathname } = useLocation();
+
+    useLayoutEffect(() => {
+        if (pathname !== '/') return;
+
+        const target = Number(sessionStorage.getItem('menuScroll')) || 0;
+        const save = () => sessionStorage.setItem('menuScroll', window.scrollY);
+        let tries = 0;
+        let timer;
+
+        const restore = () => {
+            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+
+            if (maxScroll >= target || tries >= 40) {
+                window.scrollTo({ top: target, behavior: 'instant' });
+                window.addEventListener('scroll', save);
+                return;
+            }
+
+            tries += 1;
+            timer = setTimeout(restore, 50);
+        };
+
+        restore();
+
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('scroll', save);
+        };
+    }, [pathname]);
+
     const [menuOpen, setMenuOpen] = useState(false);
 
     const navClass = ({ isActive }) =>
@@ -97,14 +129,9 @@ const CustomerLayout = () => {
                     <ClipboardList size={26} />
                 </NavLink>
 
-                {/* Tombol tanya AI (belum ada fungsinya) */}
-                <button
-                    type="button"
-                    aria-label="Tanya AI"
-                    className="p-2 text-[#3D251C]/60"
-                >
+                <NavLink to="/chat" aria-label="Tanya AI" className={navClass}>
                     <MessageCircle size={26} />
-                </button>
+                </NavLink>
             </nav>
         </div>
     );
