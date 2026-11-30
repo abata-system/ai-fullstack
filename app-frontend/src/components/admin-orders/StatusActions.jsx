@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Check, UserRound } from "lucide-react";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
-  NEXT_STATUS,
   ORDER_STATUS,
   PAYMENT_STATUS,
   UPDATE_STEPS,
@@ -72,17 +71,18 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
         const target = index === selectedIndex && index !== currentIndex;
         const reached = index <= selectedIndex;
         const isLast = index === UPDATE_STEPS.length - 1;
+        const locked = disabled || index < currentIndex;
 
         return (
           <li
             key={step.key}
             role="button"
-            tabIndex={disabled ? -1 : 0}
+            tabIndex={locked ? -1 : 0}
             aria-pressed={index === selectedIndex}
-            aria-disabled={disabled}
-            onClick={() => !disabled && onSelect(step.key)}
+            aria-disabled={locked}
+            onClick={() => !locked && onSelect(step.key)}
             onKeyDown={(e) => {
-              if (!disabled && (e.key === "Enter" || e.key === " ")) {
+              if (!locked && (e.key === "Enter" || e.key === " ")) {
                 e.preventDefault();
                 onSelect(step.key);
               }
@@ -91,7 +91,7 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
               display: "flex",
               alignItems: "flex-start",
               gap: "16px",
-              cursor: disabled ? "default" : "pointer",
+              cursor: locked ? "default" : "pointer",
             }}
           >
             <div
@@ -151,18 +151,18 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
 // Tampilan "Update Status Pesanan"
 export function StatusUpdateForm({ order, onSaved }) {
+  const [selected, setSelected] = useState(order.status);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const next = NEXT_STATUS[order.status];
-  const nextLabel = UPDATE_STEPS.find((s) => s.key === next)?.label;
   const sudahDibayar = order.paymentStatus === PAYMENT_STATUS.DIBAYAR;
+  const berubah = selected !== order.status;
 
   const handleSave = async () => {
     try {
       setLoading(true);
       setError("");
-      onSaved(await updateOrderStatus(order.id, next));
+      onSaved(await updateOrderStatus(order.id, selected));
     } catch (err) {
       setError(err.message || "Gagal memperbarui status.");
     } finally {
@@ -198,24 +198,22 @@ export function StatusUpdateForm({ order, onSaved }) {
       <div style={{ padding: "0 12px" }}>
         <StatusStepper
           currentStatus={order.status}
-          selectedStatus={order.status}
-          onSelect={() => {}}
-          disabled
+          selectedStatus={selected}
+          onSelect={setSelected}
+          disabled={loading}
         />
       </div>
 
       <div style={{ marginTop: "24px" }}>
         <ErrorMessage message={error} />
-        {next && (
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={loading || !sudahDibayar}
-            style={buttonStyle(loading || !sudahDibayar)}
-          >
-            {loading ? "Menyimpan..." : `Ubah ke: ${nextLabel}`}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={loading || !sudahDibayar || !berubah}
+          style={buttonStyle(loading || !sudahDibayar || !berubah)}
+        >
+          {loading ? "Menyimpan..." : "Simpan Perubahan"}
+        </button>
       </div>
     </div>
   );
