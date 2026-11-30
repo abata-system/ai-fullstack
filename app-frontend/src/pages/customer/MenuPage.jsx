@@ -53,16 +53,16 @@ const MenuPage = () => {
 
     return (
         <main className="min-h-screen bg-[#FFF0DF]">
-            <section 
-            className="relative flex min-h-48 items-center overflow-hidden bg-cover bg-center px-5 py-10 text-white md:min-h-80 lg:min-h-96"
-            style={{backgroundImage: "linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.05)), url('/images/banner/abata-banner.png')"}}
+            <section
+                className="relative flex min-h-48 items-center overflow-hidden bg-cover bg-center px-5 py-10 text-white md:min-h-80 lg:min-h-96"
+                style={{backgroundImage: "linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.05)), url('/images/banner/abata-banner.png')"}}
             >
                 <div className="relative z-10 max-w-md">
                     <h1 className="text-2xl font-bold leading-snug md:text-4xl lg:text-5xl">
-                         Nikmatnya Abata Fried Chicken
+                        Nikmatnya Abata Fried Chicken
                     </h1>
                     <p className="mt-1 text-base md:text-xl lg:text-2xl">
-                            di Setiap Gigitannya
+                        di Setiap Gigitannya
                     </p>
                 </div>
             </section>
@@ -83,12 +83,14 @@ const MenuPage = () => {
                                 {category}
                             </h2>
 
-                            <div className="grid grid-cols-3 gap-3 md:gap-4 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
+                            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-3 snap-x snap-mandatory scroll-pl-4 scroll-smooth md:-mx-6 md:gap-4 md:px-6 md:scroll-pl-6 [&::-webkit-scrollbar]:hidden scrollbar-none">
                                 {categoryMenus.map((menu) => (
-                                    <MenuCard
+                                    <div
                                         key={menu.id}
-                                        menu={menu}
-                                    />
+                                        className="w-35 shrink-0 snap-start sm:w-55 lg:w-70"
+                                    >
+                                        <MenuCard menu={menu} />
+                                    </div>
                                 ))}
                             </div>
                         </div>
