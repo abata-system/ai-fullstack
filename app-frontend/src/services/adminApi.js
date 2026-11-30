@@ -1,93 +1,108 @@
+import { getMenu } from "./customerApi";
 import { api } from "./api";
-import { NEXT_STATUS } from "@/utils/constants.js";
+import { ORDER_STATUS, UPDATE_STEPS, DELETABLE_STATUSES } from "@/utils/constants.js";
 
-// true = pakai data contoh (backend belum jadi). Atur lewat file .env
+// true = pakai data dari local storage (backend belum jadi). Atur lewat file .env
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// ===== DATA CONTOH (hanya dipakai saat USE_MOCK = true) =====
-const MOCK_DETAILS = [
-  {
-    id: 1,
-    code: "TAO01026",
-    source: "offline",
-    status: "selesai",
-    paymentStatus: "dibayar",
-    createdAt: "2026-11-09T09:10:00",
-    customer: { name: "Supiyah", phone: "0987 6543 2112 345" },
-    items: [
-      { id: 1, name: "Paket nasi kebuli Dada", qty: 1, price: 23000 },
-      { id: 2, name: "Paket nasi putih Paha", qty: 1, price: 16000 },
-      { id: 3, name: "Paket nasi putih Kulit", qty: 1, price: 10000 },
-    ],
-  },
-  {
-    id: 2,
-    code: "TAO02027",
-    source: "offline",
-    status: "diproses",
-    paymentStatus: "dibayar",
-    createdAt: "2026-11-09T09:30:00",
-    customer: { name: "Budi Santoso", phone: "0812 3456 7890" },
-    items: [
-      { id: 1, name: "Paket nasi kebuli Dada", qty: 2, price: 23000 },
-      { id: 2, name: "Es teh manis", qty: 2, price: 5000 },
-    ],
-  },
-  {
-    id: 3,
-    code: "ONA05020",
-    source: "online",
-    status: "diproses",
-    paymentStatus: "dibayar",
-    createdAt: "2026-11-09T09:39:00",
-    customer: { name: "Rina Wulandari", phone: "0857 1122 3344" },
-    items: [
-      { id: 1, name: "Paket nasi putih Paha", qty: 3, price: 16000 },
-    ],
-  },
-  {
-    id: 4,
-    code: "OND03028",
-    source: "online",
-    status: "dibayar",
-    paymentStatus: "dibayar",
-    createdAt: "2026-11-09T09:50:00",
-    customer: { name: "Agus Prasetyo", phone: "0821 9988 7766" },
-    items: [
-      { id: 1, name: "Paket nasi kebuli Dada", qty: 1, price: 23000 },
-      { id: 3, name: "Paket nasi putih Kulit", qty: 2, price: 10000 },
-    ],
-  },
-  {
-    id: 5,
-    code: "OND04029",
-    source: "online",
-    status: "siap_kirim",
-    paymentStatus: "dibayar",
-    createdAt: "2026-11-09T10:16:00",
-    customer: { name: "Dewi Lestari", phone: "0878 5544 3322" },
-    items: [
-      { id: 2, name: "Paket nasi putih Paha", qty: 2, price: 16000 },
-      { id: 4, name: "Es jeruk", qty: 1, price: 6000 },
-    ],
-  },
-];
-
 const hitungTotal = (items) =>
   items.reduce((sum, item) => sum + item.price * item.qty, 0);
-
-const findMock = (id) => {
-  const order = MOCK_DETAILS.find((o) => String(o.id) === String(id));
-  if (!order) throw new Error("Pesanan tidak ditemukan.");
-  return order;
-};
 
 const salinDetail = (order) => ({
   ...structuredClone(order),
   total: hitungTotal(order.items),
 });
+
+// Buat kode unik yang belum dipakai pesanan lain (sementara, sampai backend jadi)
+const buatKode = (dipakai) => {
+  let kode;
+  do {
+    kode = `JW${Math.floor(100000 + Math.random() * 900000)}`;
+  } while (dipakai.has(kode));
+  return kode;
+};
+
+// Pesanan dari bagian user, sementara di local storage.
+// Pesanan yang belum punya kode langsung diberi kode, dan status bayar
+const readStored = () => {
+  try {
+    const list = (JSON.parse(localStorage.getItem("orders")) || []).filter((o) => o.id);
+    const dipakai = new Set(list.map((o) => o.orderCode).filter(Boolean));
+    let berubah = false;
+
+    const hasil = list.map((o) => {
+      let next = o;
+
+      if (o.paid === undefined) {
+        next = { ...next, paid: !!o.orderCode };
+        berubah = true;
+      }
+
+      if (!o.orderCode) {
+        const kode = buatKode(dipakai);
+        dipakai.add(kode);
+        next = { ...next, orderCode: kode };
+        berubah = true;
+      }
+
+      return next;
+    });
+
+    if (berubah) localStorage.setItem("orders", JSON.stringify(hasil));
+    return hasil;
+  } catch {
+    return [];
+  }
+};
+
+const toAdmin = (o, menus) => ({
+  id: o.id,
+  code: o.orderCode,
+  source: o.source ?? "online", 
+  status: o.status,
+  paymentStatus: o.paid ? "dibayar" : "belum_dibayar",
+  createdAt: o.history?.diterima,
+  customer: { name: o.customerName || "-", phone: o.phone || "-" }, 
+  pickupMethod: o.pickupMethod,
+  address: o.address,
+  note: o.note,
+  items: o.items.map((i) => {
+    const menu = menus.find((m) => m.id === i.menuId);
+    return { id: i.menuId, name: menu?.name ?? i.menuId, qty: i.qty, price: menu?.price ?? 0 };
+  }),
+});
+
+// Pesanan yang sudah dihapus admin (deletedByAdmin) tidak ditampilkan lagi.
+// Datanya tetap ada di local storage
+const allOrders = async () => {
+  const menus = await getMenu();
+  return readStored()
+    .filter((o) => !o.deletedByAdmin)
+    .reverse()
+    .map((o) => toAdmin(o, menus));
+};
+
+const findOrder = async (id) => {
+  const order = (await allOrders()).find((o) => String(o.id) === String(id));
+  if (!order) throw new Error("Pesanan tidak ditemukan.");
+  return order;
+};
+
+const simpan = (order) => {
+  const updated = readStored().map((o) =>
+    o.id === order.id
+      ? {
+          ...o,
+          status: order.status,
+          paid: o.paid || order.paymentStatus === "dibayar",
+          history: { ...o.history, [order.status]: new Date().toISOString() },
+        }
+      : o
+  );
+  localStorage.setItem("orders", JSON.stringify(updated));
+};
 
 export async function login({ username, password }) {
   if (USE_MOCK) {
@@ -105,7 +120,7 @@ export async function login({ username, password }) {
 export async function getOrders() {
   if (USE_MOCK) {
     await wait(400);
-    return MOCK_DETAILS.map(({ id, code, source, status, createdAt }) => ({
+    return (await allOrders()).map(({ id, code, source, status, createdAt }) => ({
       id,
       code,
       source,
@@ -121,7 +136,7 @@ export async function getOrders() {
 export async function getOrderDetail(id) {
   if (USE_MOCK) {
     await wait(400);
-    return salinDetail(findMock(id));
+    return salinDetail(await findOrder(id));
   }
 
   const data = await api.get(`/admin/orders/${id}`);
@@ -131,10 +146,12 @@ export async function getOrderDetail(id) {
 export async function confirmPayment(id) {
   if (USE_MOCK) {
     await wait(400);
-    const order = findMock(id);
+    const order = await findOrder(id);
     order.paymentStatus = "dibayar";
     if (order.status === "menunggu_pembayaran") order.status = "dibayar";
-    return salinDetail(order);
+    simpan(order);
+    const hasil = await findOrder(id);
+    return salinDetail(hasil);
   }
 
   const data = await api.patch(`/admin/orders/${id}/payment`, {});
@@ -144,17 +161,88 @@ export async function confirmPayment(id) {
 export async function updateOrderStatus(id, status) {
   if (USE_MOCK) {
     await wait(400);
-    const order = findMock(id);
-    if (NEXT_STATUS[order.status] !== status) {
-      throw new Error("Urutan status tidak valid.");
+    const order = await findOrder(id);
+
+    const statusDikenal =
+      status === ORDER_STATUS.DIBATALKAN ||
+      UPDATE_STEPS.some((step) => step.key === status);
+
+    if (!statusDikenal) {
+      throw new Error("Status tidak dikenal.");
     }
+    if (order.status === ORDER_STATUS.DIBATALKAN) {
+      throw new Error("Pesanan yang sudah dibatalkan tidak bisa diubah.");
+    }
+    if (order.status === status) {
+      throw new Error("Status pesanan sudah sama.");
+    }
+    if (status !== ORDER_STATUS.DIBATALKAN && order.paymentStatus !== "dibayar") {
+      throw new Error("Konfirmasi pembayaran dulu sebelum mengubah status.");
+    }
+
     order.status = status;
-    return salinDetail(order);
+    simpan(order);
+    return salinDetail(await findOrder(id));
   }
 
   const data = await api.patch(`/admin/orders/${id}/status`, { status });
   return data.order ?? data;
 }
 
-// Nanti ditambah untuk A7:
-// export const createOfflineOrder = (data) => ...
+// Hapus pesanan selesai atau dibatalkan
+export async function deleteOrders(ids) {
+  if (USE_MOCK) {
+    await wait(400);
+    const list = readStored();
+
+    const target = list.filter(
+      (o) =>
+        !o.deletedByAdmin &&
+        DELETABLE_STATUSES.includes(o.status) &&
+        ids.some((id) => String(id) === String(o.id))
+    );
+
+    if (target.length === 0) {
+      throw new Error("Hanya pesanan selesai atau dibatalkan yang bisa dihapus.");
+    }
+
+    const idDihapus = new Set(target.map((o) => o.id));
+    const updated = list.map((o) =>
+      idDihapus.has(o.id) ? { ...o, deletedByAdmin: true } : o
+    );
+    localStorage.setItem("orders", JSON.stringify(updated));
+
+    return { deletedCount: target.length };
+  }
+
+  return api.delete("/admin/orders", { ids });
+}
+
+// Pesanan offline otomatis berstatus "dibayar" (pembeli bayar di tempat).
+export async function createOfflineOrder({ customerName, phone, note, items }) {
+  if (USE_MOCK) {
+    await wait(400);
+    const list = readStored();
+    const dipakai = new Set(list.map((o) => o.orderCode).filter(Boolean));
+    const sekarang = new Date().toISOString();
+
+    const order = {
+      id: `off-${Date.now()}`,
+      orderCode: buatKode(dipakai),
+      source: "offline",
+      status: "dibayar",
+      paid: true,
+      customerName,
+      phone,
+      note,
+      items, 
+      history: { diterima: sekarang, dibayar: sekarang },
+    };
+
+    localStorage.setItem("orders", JSON.stringify([...list, order]));
+    return { id: order.id, code: order.orderCode };
+  }
+
+  const data = await api.post("/admin/orders", { customerName, phone, note, items });
+  return data.order ?? data;
+}
