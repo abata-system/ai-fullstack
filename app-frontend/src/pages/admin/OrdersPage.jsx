@@ -54,7 +54,7 @@ export default function OrdersPage() {
   }, [orders, tab, keyword]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-5 py-4 shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
         <button
             type="button"
