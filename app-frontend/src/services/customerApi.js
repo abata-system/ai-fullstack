@@ -128,6 +128,64 @@ const dummyMenus = [
     },
 ];
 
-export const getMenu = async () => {
-    return dummyMenus;
+// Menu yang dikelola admin (halaman Kelola Menu) disimpan sementara di browser.
+// Kalau admin belum pernah mengubah menu, pakai menu bawaan di atas.
+const MENU_KEY = 'adminMenus';
+
+const readMenus = () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(MENU_KEY));
+        return Array.isArray(saved) ? saved : dummyMenus;
+    } catch {
+        return dummyMenus;
+    }
+};
+
+export const getMenu = async () => readMenus();
+
+//Sementara pesanan di simpan di browser sebelum backend jadi, backend masih proses
+const readOrders = () => {
+    try {
+        return JSON.parse(localStorage.getItem('orders')) || [];
+    } catch {
+        return [];
+    }
+};
+
+const saveOrders = (orders) => localStorage.setItem('orders', JSON.stringify(orders));
+
+export const createOrder = async (data) => {
+    const menus = readMenus();
+    const total = data.items.reduce((sum, item) => {
+        const menu = menus.find((m) => m.id === item.menuId);
+        return sum + (menu ? menu.price * item.qty : 0);
+    }, 0);
+
+    const order = {
+        ...data,
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        orderCode: null,
+        total,
+        status: 'menunggu_pembayaran',
+        history: { diterima: new Date().toISOString() },
+    };
+
+    saveOrders([...readOrders(), order]);
+    return order;
+};
+
+export const getOrder = async (id) => {
+    const order = readOrders().find((o) => o.id === id);
+    if (!order) throw new Error('Pesanan tidak ditemukan.');
+    return order;
+};
+
+// Pesanan offline (walk-in) dibuat admin, jadi tidak ikut tampil di daftar pesanan pelanggan
+export const getMyOrders = async () =>
+    readOrders().filter((o) => o.id && o.source !== 'offline').reverse();
+
+export const trackOrder = async (code) => {
+    const order = readOrders().find((o) => o.orderCode === code.trim().toUpperCase());
+    if (!order) throw new Error('Kode pesanan tidak ditemukan.');
+    return order;
 };
