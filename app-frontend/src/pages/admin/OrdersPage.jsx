@@ -101,7 +101,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 py-4 shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
         <div className="flex items-center gap-3">
           <button
@@ -140,7 +140,7 @@ export default function OrdersPage() {
         )}
       </header>
 
-      <section className={`px-5 pt-5 ${selectMode ? "pb-28" : "pb-8"}`}>
+      <section className="px-5 pb-8 pt-5">
         <div role="tablist" className="flex justify-between gap-2 px-1">
           {ORDER_TABS.map(({ key, label }) => {
             const active = tab === key;
@@ -202,19 +202,16 @@ export default function OrdersPage() {
         </div>
       </section>
 
-      {/* Bar aksi saat mode pilih */}
       {selectMode && (
-        <div className="fixed inset-x-0 bottom-0 bg-white shadow-[0_-2px_6px_rgba(0,0,0,0.12)]">
-          <div className="mx-auto max-w-3xl p-4">
-            <button
-              type="button"
-              disabled={selectedIds.length === 0}
-              onClick={() => setConfirmOpen(true)}
-              className="w-full rounded-full bg-red-600 py-3 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              Hapus ({selectedIds.length})
-            </button>
-          </div>
+        <div className="sticky bottom-0 bg-white p-4 shadow-[0_-2px_6px_rgba(0,0,0,0.12)]">
+          <button
+            type="button"
+            disabled={selectedIds.length === 0}
+            onClick={() => setConfirmOpen(true)}
+            className="w-full rounded-full bg-red-600 py-3 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            Hapus ({selectedIds.length})
+          </button>
         </div>
       )}
 
