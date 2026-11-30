@@ -130,7 +130,7 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
           <div className="-mx-5 mt-2 flex snap-x gap-3 overflow-x-auto px-5 pb-3 pt-1">
             {items.map((menu) => {
               const jumlah = qty[menu.id] || 0;
-              const habis = menu.available === false;
+              const habis = menu.isAvailable === false;
 
               return (
                 <div

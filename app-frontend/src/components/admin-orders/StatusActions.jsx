@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, UserRound } from "lucide-react";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
+  NEXT_STATUS,
   ORDER_STATUS,
   PAYMENT_STATUS,
   UPDATE_STEPS,
@@ -151,7 +152,9 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
 // Tampilan "Update Status Pesanan"
 export function StatusUpdateForm({ order, onSaved }) {
-  const [selected, setSelected] = useState(order.status);
+  const [selected, setSelected] = useState(
+    NEXT_STATUS[order.status] ?? order.status
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -422,7 +425,7 @@ function ConfirmModal({ title, description, onConfirm, onCancel }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
-      onClick={onCancel} 
+      onClick={onCancel}
       style={{
         position: "fixed",
         inset: 0,
@@ -435,7 +438,7 @@ function ConfirmModal({ title, description, onConfirm, onCancel }) {
       }}
     >
       <div
-        onClick={(e) => e.stopPropagation()} 
+        onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
           maxWidth: "340px",
@@ -495,7 +498,7 @@ export default function StatusActions({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false); 
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const dibatalkan = order.status === ORDER_STATUS.DIBATALKAN;
   const selesai = order.status === ORDER_STATUS.SELESAI;
