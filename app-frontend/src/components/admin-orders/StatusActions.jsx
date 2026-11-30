@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, UserRound } from "lucide-react";
+import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
   NEXT_STATUS,
@@ -50,6 +51,14 @@ const cancelButtonStyle = (loading) => ({
   opacity: loading ? 0.7 : 1,
 });
 
+const cardStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  backgroundColor: "#FFFFFF",
+  borderRadius: "12px",
+  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+};
+
 function ErrorMessage({ message }) {
   if (!message) return null;
   return (
@@ -65,7 +74,7 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
   const selectedIndex = UPDATE_STEPS.findIndex((s) => s.key === selectedStatus);
 
   return (
-    <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+    <ol style={{ listStyle: "none", margin: 0, padding: 0, width: "100%" }}>
       {UPDATE_STEPS.map((step, index) => {
         const done =
           index < selectedIndex || (index === selectedIndex && index === currentIndex);
@@ -92,6 +101,7 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
               display: "flex",
               alignItems: "flex-start",
               gap: "16px",
+              width: "100%",
               cursor: locked ? "default" : "pointer",
             }}
           >
@@ -134,6 +144,7 @@ function StatusStepper({ currentStatus, selectedStatus, onSelect, disabled }) {
 
             <span
               style={{
+                flex: 1,
                 lineHeight: `${CIRCLE}px`,
                 fontFamily: FONT,
                 fontSize: "16px",
@@ -174,37 +185,45 @@ export function StatusUpdateForm({ order, onSaved }) {
   };
 
   return (
-    <div>
-      <div style={{ textAlign: "center", marginBottom: "36px" }}>
-        <div
-          style={{
-            fontFamily: FONT,
-            fontSize: "28px",
-            fontWeight: 700,
-            color: ORANGE,
-          }}
-        >
-          {order.code}
+    <div style={{ width: "100%" }}>
+      <div
+        style={{
+          ...cardStyle,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 20px",
+        }}
+      >
+        <div>
+          <div style={{ fontFamily: FONT, fontSize: "18px", fontWeight: 700, color: ORANGE }}>
+            {order.code}
+          </div>
+          <div style={{ marginTop: "2px", fontFamily: FONT, fontSize: "12px", color: "#111111" }}>
+            {formatTanggalJam(order.createdAt)}
+          </div>
         </div>
-        <div
-          style={{
-            marginTop: "2px",
-            fontFamily: FONT,
-            fontSize: "10px",
-            color: "#111111",
-          }}
-        >
-          {formatTanggalJam(order.createdAt)}
-        </div>
+        <StatusBadge status={order.status} />
       </div>
 
-      <div style={{ padding: "0 12px" }}>
+      {/* Kartu tahapan status */}
+      <div style={{ ...cardStyle, marginTop: "16px", padding: "24px 20px 8px" }}>
         <StatusStepper
           currentStatus={order.status}
           selectedStatus={selected}
           onSelect={setSelected}
           disabled={loading}
         />
+        <p
+          style={{
+            margin: "4px 0 16px",
+            fontFamily: FONT,
+            fontSize: "11px",
+            color: "#8A8A8A",
+          }}
+        >
+          Ketuk salah satu tahap untuk memilih status.
+        </p>
       </div>
 
       <div style={{ marginTop: "24px" }}>
