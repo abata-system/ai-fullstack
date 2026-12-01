@@ -133,11 +133,10 @@ export default function MenuForm({
       </label>
       <input
         id="menu-price"
-        type="number"
+        type="text"
         inputMode="numeric"
-        min="0"
         value={price}
-        onChange={(e) => setPrice(e.target.value)}
+        onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
         placeholder="Contoh: 23000"
         className={inputClass}
       />

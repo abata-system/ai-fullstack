@@ -99,7 +99,7 @@ const MenuDetailPage = () => {
                     </p>
 
                     <p className="mt-3 text-sm text-[#3D251C]">
-                        {menu.description || 'Belum ada deskripsi untuk menu ini.'}
+                        {menu.description || 'Belum ada deskripsi untuk menu ini, soalnya backend masih proses'}
                     </p>
 
                     <div className="mt-5 flex items-center justify-center gap-3">
