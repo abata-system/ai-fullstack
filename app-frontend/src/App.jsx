@@ -14,6 +14,7 @@ import LoginPage from "./pages/admin/LoginPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
 import OfflineOrderPage from "./pages/admin/OfflineOrderPage";
+import MenuManagementPage from "./pages/admin/MenuManagementPage";
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -61,10 +62,7 @@ function App() {
           <Route path="/admin/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path="/admin/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
           <Route path="orders/offline" element={<OfflineOrderPage />} />
-          <Route
-            path="menu"
-            element={<div className="p-6 text-sm text-gray-600">Kelola menu akan dibuat.</div>}
-          />
+          <Route path="menu" element={<MenuManagementPage />} />
         </Route>
       </Routes>
     </CartProvider>
