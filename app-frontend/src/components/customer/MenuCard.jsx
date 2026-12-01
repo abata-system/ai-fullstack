@@ -7,7 +7,7 @@ const MenuCard = ({ menu }) => {
             to={`/menu/${menu.id}`}
             className="block h-full overflow-hidden rounded-xl bg-white shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-lg"
         >
-            <div className="relative aspect-[4/3] overflow-hidden">
+            <div className="relative aspect-4/3 overflow-hidden">
                 <img
                     src={menu.image}
                     alt={menu.name}
