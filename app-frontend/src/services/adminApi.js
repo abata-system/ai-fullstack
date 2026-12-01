@@ -1,6 +1,6 @@
 import { getMenu } from "./customerApi";
 import { api } from "./api";
-import { ORDER_STATUS, UPDATE_STEPS, DELETABLE_STATUSES } from "@/utils/constants.js";
+import { ORDER_STATUS, UPDATE_STEPS, canDeleteOrder } from "@/utils/constants.js";
 
 // true = pakai data dari local storage (backend belum jadi). Atur lewat file .env
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
@@ -60,11 +60,11 @@ const readStored = () => {
 const toAdmin = (o, menus) => ({
   id: o.id,
   code: o.orderCode,
-  source: o.source ?? "online", 
+  source: o.source ?? "online",
   status: o.status,
   paymentStatus: o.paid ? "dibayar" : "belum_dibayar",
   createdAt: o.history?.diterima,
-  customer: { name: o.customerName || "-", phone: o.phone || "-" }, 
+  customer: { name: o.customerName || "-", phone: o.phone || "-" },
   pickupMethod: o.pickupMethod,
   address: o.address,
   note: o.note,
@@ -189,7 +189,7 @@ export async function updateOrderStatus(id, status) {
   return data.order ?? data;
 }
 
-// Hapus pesanan selesai atau dibatalkan
+// Hapus pesanan: online hanya selesai/dibatalkan, offline semua status
 export async function deleteOrders(ids) {
   if (USE_MOCK) {
     await wait(400);
@@ -198,7 +198,7 @@ export async function deleteOrders(ids) {
     const target = list.filter(
       (o) =>
         !o.deletedByAdmin &&
-        DELETABLE_STATUSES.includes(o.status) &&
+        canDeleteOrder(o) &&
         ids.some((id) => String(id) === String(o.id))
     );
 
@@ -235,7 +235,7 @@ export async function createOfflineOrder({ customerName, phone, note, items }) {
       customerName,
       phone,
       note,
-      items, 
+      items,
       history: { diterima: sekarang, dibayar: sekarang },
     };
 
