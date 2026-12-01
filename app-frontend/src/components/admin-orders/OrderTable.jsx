@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatTanggalJam } from "@/utils/format.js";
-import { DELETABLE_STATUSES } from "@/utils/constants.js";
+import { bolehDihapus } from "@/utils/constants.js";
 
 export default function OrderTable({
   orders,
@@ -20,7 +20,7 @@ export default function OrderTable({
   return (
     <ul className="space-y-4">
       {orders.map((order) => {
-        const bisaDihapus = DELETABLE_STATUSES.includes(order.status);
+        const bisaDihapus = bolehDihapus(order);
         const checked = selectedIds.includes(order.id);
 
         return (

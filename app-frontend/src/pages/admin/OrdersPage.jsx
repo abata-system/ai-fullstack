@@ -4,7 +4,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import OrderTable from "@/components/admin-orders/OrderTable.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
 import { getOrders, deleteOrders } from "@/services/adminApi";
-import { ORDER_SOURCE, ORDER_TABS, DELETABLE_STATUSES } from "@/utils/constants.js";
+import { ORDER_SOURCE, ORDER_TABS, bolehDihapus } from "@/utils/constants.js";
 
 const POLLING_MS = 15000;
 
@@ -16,7 +16,7 @@ export default function OrdersPage() {
   const [tab, setTab] = useState("semua");
   const [keyword, setKeyword] = useState("");
 
-  // Fitur hapus pesanan selesai / dibatalkan
+  // Fitur hapus pesanan (online: selesai/dibatalkan, offline: semua)
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -51,17 +51,17 @@ export default function OrdersPage() {
     [orders]
   );
 
-  const hasDeletable = orders.some((o) => DELETABLE_STATUSES.includes(o.status));
+  const hasDeletable = orders.some((o) => bolehDihapus(o));
 
   // Filter berdasarkan tab dan kata kunci pencarian.
-  // Saat mode pilih aktif, hanya pesanan selesai/dibatalkan yang ditampilkan.
+  // Saat mode pilih aktif, hanya pesanan yang boleh dihapus yang ditampilkan.
   const filtered = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     return orders.filter(
       (o) =>
         (tab === "semua" || o.source === tab) &&
         (q === "" || o.code.toLowerCase().includes(q)) &&
-        (!selectMode || DELETABLE_STATUSES.includes(o.status))
+        (!selectMode || bolehDihapus(o))
     );
   }, [orders, tab, keyword, selectMode]);
 
@@ -77,7 +77,7 @@ export default function OrdersPage() {
 
   const handleSelect = (order) => {
     if (selectMode) {
-      if (DELETABLE_STATUSES.includes(order.status)) toggleSelect(order.id);
+      if (bolehDihapus(order)) toggleSelect(order.id);
     } else {
       navigate(`/admin/orders/${order.id}`);
     }
@@ -182,7 +182,7 @@ export default function OrdersPage() {
         )}
         {selectMode && (
           <p className="mt-4 text-center text-xs text-gray-500">
-            Pilih pesanan selesai atau dibatalkan yang ingin dihapus
+            Pilih pesanan yang ingin dihapus (online: selesai atau dibatalkan, offline: semua)
           </p>
         )}
 

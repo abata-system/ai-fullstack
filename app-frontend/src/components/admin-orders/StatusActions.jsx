@@ -3,6 +3,7 @@ import { Check, UserRound } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
+  ORDER_SOURCE,
   NEXT_STATUS,
   ORDER_STATUS,
   PAYMENT_STATUS,
@@ -523,6 +524,11 @@ export default function StatusActions({
   const selesai = order.status === ORDER_STATUS.SELESAI;
   const belumDibayar = order.paymentStatus === PAYMENT_STATUS.BELUM_DIBAYAR;
 
+  // Pesanan offline (walk-in): tidak perlu pelacakan status
+  const isOffline = order.source === ORDER_SOURCE.OFFLINE;
+  const tampilkanTombolUtama = !isOffline || belumDibayar;
+  const tampilkanBatalkan = !selesai || isOffline;
+
   // Pesanan dibatalkan bersifat final: tidak ada aksi lagi
   if (dibatalkan) return null;
 
@@ -544,22 +550,29 @@ export default function StatusActions({
     <div>
       <ErrorMessage message={error} />
 
-      <button
-        type="button"
-        onClick={belumDibayar ? onOpenPayment : onOpenUpdate}
-        disabled={loading}
-        style={buttonStyle(loading)}
-      >
-        {loading ? "Memproses..." : belumDibayar ? "Konfirmasi Pembayaran" : "Update Status"}
-      </button>
+       {/* Tombol utama: online selalu tampil (Update Status / Konfirmasi Pembayaran).
+          Offline hanya tampil jika pembayaran belum dikonfirmasi, karena tidak ada update status. */}
+      {tampilkanTombolUtama && (
+        <button
+          type="button"
+          onClick={belumDibayar ? onOpenPayment : onOpenUpdate}
+          disabled={loading}
+          style={buttonStyle(loading)}
+        >
+          {loading ? "Memproses..." : belumDibayar ? "Konfirmasi Pembayaran" : "Update Status"}
+        </button>
+      )}
 
-      {/* Pesanan yang sudah selesai tidak bisa dibatalkan */}
-      {!selesai && (
+      {/* Online yang sudah selesai tidak bisa dibatalkan; offline tetap bisa */}
+      {tampilkanBatalkan && (
         <button
           type="button"
           onClick={() => setShowCancelConfirm(true)}
           disabled={loading}
-          style={{ ...cancelButtonStyle(loading), marginTop: "12px" }}
+          style={{
+            ...cancelButtonStyle(loading),
+            marginTop: tampilkanTombolUtama ? "12px" : 0,
+          }}
         >
           Batalkan Pesanan
         </button>
