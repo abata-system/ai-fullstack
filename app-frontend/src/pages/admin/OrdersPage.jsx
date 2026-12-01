@@ -4,7 +4,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import OrderTable from "@/components/admin-orders/OrderTable.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
 import { getOrders, deleteOrders } from "@/services/adminApi";
-import { ORDER_SOURCE, ORDER_TABS, bolehDihapus } from "@/utils/constants.js";
+import { ORDER_SOURCE, ORDER_TABS, canDeleteOrder } from "@/utils/constants.js";
 
 const POLLING_MS = 15000;
 
@@ -51,7 +51,7 @@ export default function OrdersPage() {
     [orders]
   );
 
-  const hasDeletable = orders.some((o) => bolehDihapus(o));
+  const hasDeletable = orders.some((o) => canDeleteOrder(o));
 
   // Filter berdasarkan tab dan kata kunci pencarian.
   // Saat mode pilih aktif, hanya pesanan yang boleh dihapus yang ditampilkan.
@@ -61,7 +61,7 @@ export default function OrdersPage() {
       (o) =>
         (tab === "semua" || o.source === tab) &&
         (q === "" || o.code.toLowerCase().includes(q)) &&
-        (!selectMode || bolehDihapus(o))
+        (!selectMode || canDeleteOrder(o))
     );
   }, [orders, tab, keyword, selectMode]);
 
@@ -77,7 +77,7 @@ export default function OrdersPage() {
 
   const handleSelect = (order) => {
     if (selectMode) {
-      if (bolehDihapus(order)) toggleSelect(order.id);
+      if (canDeleteOrder(order)) toggleSelect(order.id);
     } else {
       navigate(`/admin/orders/${order.id}`);
     }
