@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema } from "@/schemas/adminSchema.js";
 import {
   UserRound,
   LockKeyhole,
@@ -13,31 +16,33 @@ function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { username: "", password: "" },
+  });
 
-    if (!username.trim() || !password) {
-      setError("Username dan password harus diisi.");
-      return;
-    }
+  const onSubmit = async (values) => {
+    setError("");
 
     try {
       setLoading(true);
-
-      await login({ username, password });
+      
+      await login({
+        username: values.username,
+        password: values.password,
+      });
 
       navigate("/admin/orders");
     } catch (err) {
-      setError(
-        err.message || "Login gagal. Periksa kembali akun kamu."
-      );
+      setError(err.message || "Login gagal. Periksa kembali akun kamu.");
     } finally {
       setLoading(false);
     }
@@ -81,7 +86,8 @@ function LoginPage() {
 
           {/* FORM LOGIN */}
           <form
-            onSubmit={handleSubmit}
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
             className="mt-[26px] w-full min-[1024px]:mt-[34px] short:mt-[18px]"
           >
 
@@ -100,14 +106,16 @@ function LoginPage() {
                   id="username"
                   type="text"
                   placeholder="Masukkan username"
-                  value={username}
-                  onChange={(e) =>
-                    setUsername(e.target.value)
-                  }
                   autoComplete="username"
                   className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#333333] outline-none placeholder:text-[#999999]"
+                  {...register("username")}
                 />
               </div>
+              {errors.username && (
+                <p className="mt-1 px-2 text-xs text-[#d93025]">
+                  {errors.username.message}
+                </p>
+              )}
             </div>
 
             <div className="mb-4 short:mb-[10px]">
@@ -125,11 +133,8 @@ function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Masukkan password"
-                  value={password}
-                  onChange={(e) =>
-                    setPassword(e.target.value)
-                  }
                   autoComplete="current-password"
+                  {...register("password")}
                   className="w-full min-w-0 border-0 bg-transparent text-[13px] text-[#333333] outline-none placeholder:text-[#999999]"
                 />
 
@@ -152,6 +157,11 @@ function LoginPage() {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="mt-1 px-2 text-xs text-[#d93025]">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             {/* PESAN ERROR */}

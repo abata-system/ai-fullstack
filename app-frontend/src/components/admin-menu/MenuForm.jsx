@@ -1,6 +1,8 @@
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { ImagePlus, X } from "lucide-react";
-import { validateMenu } from "@/schemas/menuSchema.js";
+import { menuSchema } from "@/schemas/menuSchema.js";
 import { formatRupiah } from "@/utils/format.js";
 
 const ORANGE = "#F47B20";
@@ -9,7 +11,6 @@ const MAX_FILE_MB = 5;
 const inputClass =
   "w-full rounded-xl border border-gray-700 bg-white px-4 py-3 text-sm outline-none placeholder:text-gray-500 focus:border-orange-500";
 
-// Baca file gambar lalu kecilkan (maks 600px) supaya ringan disimpan
 const bacaGambar = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -38,12 +39,26 @@ export default function MenuForm({
   onSubmit,
   onCancel,
 }) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [price, setPrice] = useState(initial ? String(initial.price) : "");
-  const [category, setCategory] = useState(initial?.category ?? "");
   const [image, setImage] = useState(initial?.image ?? "");
   const [available, setAvailable] = useState(initial ? initial.isAvailable !== false : true);
-  const [errors, setErrors] = useState({});
+  const [imageError, setImageError] = useState("");
+
+  const {
+    register,
+    control,
+    handleSubmit: rhfSubmit,
+    watch,
+    formState: { errors: formErrors },
+  } = useForm({
+    resolver: zodResolver(menuSchema),
+    defaultValues: {
+      name: initial?.name ?? "",
+      price: initial ? String(initial.price) : "",
+      category: initial?.category ?? "",
+    },
+  });
+  
+  const price = watch("price");
 
   const handleFile = async (event) => {
     const file = event.target.files?.[0];
@@ -51,32 +66,27 @@ export default function MenuForm({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setErrors((prev) => ({ ...prev, image: "File harus berupa gambar." }));
+      setImageError("File harus berupa gambar.");
       return;
     }
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setErrors((prev) => ({ ...prev, image: `Ukuran foto maksimal ${MAX_FILE_MB} MB.` }));
+      setImageError(`Ukuran foto maksimal ${MAX_FILE_MB} MB.`);
       return;
     }
 
     try {
       setImage(await bacaGambar(file));
-      setErrors((prev) => ({ ...prev, image: "" }));
+      setImageError("")
     } catch (err) {
-      setErrors((prev) => ({ ...prev, image: err.message }));
+      setImageError(err.message);
     }
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const e = validateMenu({ name, price, category });
-    setErrors(e);
-    if (Object.keys(e).length > 0) return;
-
+  const submit = (values) => {
     onSubmit({
-      name: name.trim(),
-      price: Number(price),
-      category: category.trim(),
+      name: values.name.trim(),
+      price: Number(values.price),
+      category: values.category.trim(),
       image,
       isAvailable: available,
     });
@@ -85,7 +95,7 @@ export default function MenuForm({
   const labelClass = "mb-2 block text-base font-semibold";
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={rhfSubmit(submit)} noValidate>
       {/* Foto */}
       <span className={labelClass}>Foto menu</span>
       <div className="relative w-60">
@@ -111,7 +121,7 @@ export default function MenuForm({
           </button>
         )}
       </div>
-      {errors.image && <p className="mt-1 text-xs text-red-600">{errors.image}</p>}
+      {imageError && <p className="mt-1 text-xs text-red-600">{imageError}</p>}
 
       {/* Nama */}
       <label htmlFor="menu-name" className={`${labelClass} mt-6`}>
@@ -120,30 +130,37 @@ export default function MenuForm({
       <input
         id="menu-name"
         type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
         placeholder="Contoh: Dada"
         className={inputClass}
+        {...register("name")}
       />
-      {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
+      {formErrors.name && <p className="mt-1 text-xs text-red-600">{formErrors.name.message}</p>}
 
       {/* Harga */}
       <label htmlFor="menu-price" className={`${labelClass} mt-6`}>
         Harga
       </label>
-      <input
-        id="menu-price"
-        type="text"
-        inputMode="numeric"
-        value={price}
-        onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
-        placeholder="Contoh: 23000"
-        className={inputClass}
+      <Controller
+        name="price"
+        control={control}
+        render={({ field }) => (
+          <input
+            id="menu-price"
+            type="text"
+            inputMode="numeric"
+            placeholder="Contoh: 23000"
+            className={inputClass}
+            value={field.value}
+            onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))}
+            onBlur={field.onBlur}
+            ref={field.ref}
+          />
+        )}
       />
       {Number(price) > 0 && (
         <p className="mt-1 text-xs text-gray-600">{formatRupiah(Number(price)).replace(/\s/g, "")}</p>
       )}
-      {errors.price && <p className="mt-1 text-xs text-red-600">{errors.price}</p>}
+      {formErrors.price && <p className="mt-1 text-xs text-red-600">{formErrors.price.message}</p>}
 
       {/* Kategori */}
       <label htmlFor="menu-category" className={`${labelClass} mt-6`}>
@@ -153,17 +170,16 @@ export default function MenuForm({
         id="menu-category"
         type="text"
         list="menu-category-list"
-        value={category}
-        onChange={(e) => setCategory(e.target.value)}
         placeholder="Contoh: Paket Nasi Kebuli"
         className={inputClass}
+        {...register("category")}
       />
       <datalist id="menu-category-list">
         {categories.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
-      {errors.category && <p className="mt-1 text-xs text-red-600">{errors.category}</p>}
+      {formErrors.category && <p className="mt-1 text-xs text-red-600">{formErrors.category.message}</p>}
 
       {/* Ketersediaan */}
       <div className="mt-6 flex items-center justify-between">

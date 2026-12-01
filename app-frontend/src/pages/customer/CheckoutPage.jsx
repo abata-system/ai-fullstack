@@ -4,49 +4,40 @@ import { ArrowLeft, ArrowRight, Info } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { createOrder } from '../../services/customerApi';
 import { formatRupiah } from '../../utils/format';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { checkoutSchema } from '../../schemas/checkoutSchema';
 
 const inputClass = 'mt-1 w-full rounded-xl border border-[#F36F21] bg-white px-4 py-3 text-base !font-normal text-black placeholder:!font-normal placeholder:text-gray-400 lg:text-lg';
 
 const CheckoutPage = () => {
     const navigate = useNavigate();
     const { items, totalPrice, clearCart } = useCart();
-    const [form, setForm] = useState({
-        customerName: '',
-        phone: '',
-        pickupMethod: 'ambil_sendiri',
-        address: '',
-        note: '',
-    });
     const [error, setError] = useState('');
-    const [sending, setSending] = useState(false);
+    const {
+        register,
+        handleSubmit,
+        watch,
+        formState: { errors, isSubmitting },
+    } = useForm({
+        resolver: zodResolver(checkoutSchema),
+        defaultValues: { customerName: '', phone: '', pickupMethod: 'ambil_sendiri', address: '', note: '' },
+    });
 
-    const isOjek = form.pickupMethod === 'ojek_online';
+    const isOjek = watch('pickupMethod') === 'ojek_online';
 
-    const handleChange = (e) => {
-        setForm({ ...form, [e.target.name]: e.target.value });
+    const onSubmit = async (values) => {
         setError('');
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        if (!form.customerName.trim()) return setError('Nama wajib diisi.');
-        if (!/^(\+62|62|0)8\d{7,12}$/.test(form.phone.trim()))
-            return setError('Nomor telepon tidak valid. Contoh: 081234567890');
-        if (isOjek && !form.address.trim()) return setError('Alamat pengiriman wajib diisi.');
-
         try {
-            setSending(true);
             const order = await createOrder({
-                ...form,
-                address: isOjek ? form.address : '',
+                ...values,
+                address: values.pickupMethod === 'ojek_online' ? values.address : '',
                 items: items.map((i) => ({ menuId: i.id, qty: i.qty })),
             });
             clearCart();
             navigate(`/order/${order.id}`, { replace: true });
         } catch {
             setError('Pesanan gagal dikirim. Silakan coba lagi.');
-            setSending(false);
         }
     };
 
@@ -68,7 +59,7 @@ const CheckoutPage = () => {
                 <h1 className="text-lg font-bold">Data Pemesanan</h1>
             </header>
 
-            <form onSubmit={handleSubmit} className="mx-auto w-full max-w-md space-y-5 px-4 py-6 md:max-w-2xl lg:max-w-3xl">
+            <form onSubmit={handleSubmit(onSubmit)} className="mx-auto w-full max-w-md space-y-5 px-4 py-6 md:max-w-2xl lg:max-w-3xl">
                 <fieldset className="space-y-3">
                     <legend className="mb-3 text-lg font-bold lg:text-2xl">Metode Pengambilan</legend>
                     {[
@@ -80,8 +71,7 @@ const CheckoutPage = () => {
                                 type="radio"
                                 name="pickupMethod"
                                 value={value}
-                                checked={form.pickupMethod === value}
-                                onChange={handleChange}
+                                {...register('pickupMethod')}
                                 className="h-5 w-5 accent-[#F97316]"
                             />
                             <span>
@@ -94,27 +84,30 @@ const CheckoutPage = () => {
 
                 <label className="block font-semibold lg:text-xl">
                     Nama
-                    <input name="customerName" value={form.customerName} onChange={handleChange} placeholder="Contoh: Lucinta Luna" className={inputClass} />
+                    <input {...register('customerName')} placeholder="Contoh: Lucinta Luna" className={inputClass} />
+                    {errors.customerName && <span className="block text-sm text-red-600">{errors.customerName.message}</span>}
                 </label>
 
                 <label className="block font-semibold lg:text-xl">
                     Nomor Telepon
-                    <input type="tel" name="phone" value={form.phone} onChange={handleChange} placeholder="Contoh: 081234567890" className={inputClass} />
+                    <input {...register('phone')} type="tel" placeholder="Contoh: 081234567890" className={inputClass} />
+                    {errors.phone && <span className="block text-sm text-red-600">{errors.phone.message}</span>}
                 </label>
 
                 {isOjek && (
                     <label className="block font-semibold lg:text-xl">
                         Alamat Pengiriman
-                        <textarea name="address" rows={3} value={form.address} onChange={handleChange} placeholder="Contoh: Jl. Melati No. 10, Surabaya" className={inputClass} />
+                        <textarea rows={3} {...register('address')} placeholder="Contoh: Jl. Melati No. 10, Surabaya" className={inputClass} />
                         <span className="block text-sm font-normal text-gray-600">
                             Tulis lengkap: jalan, nomor rumah, RT/RW, kelurahan, dan patokan agar driver tidak mengambil jalan yang salah.
                         </span>
+                        {errors.address && <span className="block text-sm text-red-600">{errors.address.message}</span>}
                     </label>
                 )}
 
                 <label className="block font-semibold lg:text-xl">
                     Catatan (opsional)
-                    <textarea name="note" rows={2} value={form.note} onChange={handleChange} placeholder="Contoh: sambal dipisah" className={inputClass} />
+                    <textarea rows={2} {...register('note')} placeholder="Contoh: sambal dipisah" className={inputClass} />
                 </label>
 
                 <div>
@@ -135,9 +128,9 @@ const CheckoutPage = () => {
 
                 {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
 
-                <button type="submit" disabled={sending} className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#F97316] py-3 text-white disabled:bg-gray-300 md:py-4">
+                <button type="submit" disabled={isSubmitting} className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#F97316] py-3 text-white disabled:bg-gray-300 md:py-4">
                     <span className="text-lg font-bold lg:text-2xl">
-                        {sending ? 'Mengirim...' : 'Lanjut ke Pembayaran'}
+                        {isSubmitting ? 'Mengirim...' : 'Lanjut ke Pembayaran'}
                     </span>
                     <ArrowRight size={24} />
                 </button>

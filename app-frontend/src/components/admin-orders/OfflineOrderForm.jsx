@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { offlineOrderSchema } from "@/schemas/adminSchema.js";
 import { Minus, Plus, UserRound } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
 import { formatRupiah } from "@/utils/format.js";
@@ -10,11 +13,27 @@ const inputClass =
   "w-full rounded-xl border border-gray-700 bg-white px-4 py-3 text-sm outline-none placeholder:text-gray-500 focus:border-orange-500";
 
 export default function OfflineOrderForm({ menus, submitting = false, error = "", onSubmit }) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [qty, setQty] = useState({});
-  const [note, setNote] = useState("");
-  const [errors, setErrors] = useState({});
+  const {
+    register,
+    handleSubmit,
+    watch,
+    getValues,
+    setValue,
+    trigger,
+    formState: { errors, isSubmitted },
+  } = useForm({
+    resolver: zodResolver(offlineOrderSchema),
+    defaultValues: { customerName: "", phone: "", note: "", items: [] },
+  });
+
+  const name = watch("customerName");
+  const phone = watch("phone");
+  const items = watch("items");
+  const qty = Object.fromEntries(items.map((i) => [i.menuId, i.qty]));
+
+  const recheck = () => {
+    if (isSubmitted) trigger();
+  };
 
   // Kelompokkan menu per kategori
   const groups = useMemo(() => {
@@ -32,42 +51,20 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
     .map((m) => ({ ...m, qty: qty[m.id] }));
 
   const total = selected.reduce((sum, m) => sum + m.price * m.qty, 0);
+  
+  const ubahQty = (id, delta) => {
+    const current = getValues("items");
+    const old = current.find((i) => i.menuId === id)?.qty || 0;
+    const next = Math.max(0, Math.min(MAX_QTY, old + delta));
+    const others = current.filter((i) => i.menuId !== id);
 
-  const ubahQty = (id, delta) =>
-    setQty((prev) => ({
-      ...prev,
-      [id]: Math.max(0, Math.min(MAX_QTY, (prev[id] || 0) + delta)),
-    }));
-
-  const validate = () => {
-    const e = {};
-    // Cukup salah satu: nama atau nomor telepon
-    if (!name.trim() && !phone.trim()) {
-      e.contact = "Isi nama atau nomor telepon.";
-    }
-    if (phone.trim() && !/^[0-9+\-\s]{8,20}$/.test(phone.trim())) {
-      e.phone = "Nomor telepon tidak valid.";
-    }
-    if (selected.length === 0) e.items = "Pilih minimal satu menu.";
-    return e;
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const e = validate();
-    setErrors(e);
-    if (Object.keys(e).length > 0) return;
-
-    onSubmit({
-      customerName: name.trim(),
-      phone: phone.trim(),
-      note: note.trim(),
-      items: selected.map((m) => ({ menuId: m.id, qty: m.qty })),
+    setValue("items", next ? [...others, { menuId: id, qty: next }] : others, {
+      shouldValidate: isSubmitted,
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
       {/* Data pelanggan */}
       <h2 className="text-base font-semibold">Nama pelanggan</h2>
       <p className="mb-3 mt-0.5 text-xs text-gray-600">
@@ -75,24 +72,22 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
       </p>
       <input
         type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
         placeholder="Nama pelanggan"
         aria-label="Nama pelanggan"
         className={inputClass}
+        {...register("customerName", { onChange: recheck })}
       />
 
       <input
         type="tel"
         inputMode="tel"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
         placeholder="Nomor telepon"
         aria-label="Nomor telepon"
         className={`${inputClass} mt-3`}
+        {...register("phone", { onChange: recheck })}
       />
-      {errors.contact && <p className="mt-1 text-xs text-red-600">{errors.contact}</p>}
-      {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+      {errors.contact && <p className="mt-1 text-xs text-red-600">{errors.contact.message}</p>}
+      {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone.message}</p>}
 
       {/* Kotak pelanggan: muncul setelah nama / nomor diisi */}
       {(name.trim() || phone.trim()) && (
@@ -216,16 +211,15 @@ export default function OfflineOrderForm({ menus, submitting = false, error = ""
           </ul>
         )}
       </div>
-      {errors.items && <p className="mt-1 text-xs text-red-600">{errors.items}</p>}
+      {errors.items && <p className="mt-1 text-xs text-red-600">{errors.items.message}</p>}
 
       {/* Catatan */}
       <textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
         placeholder="Catatan (opsional)"
         aria-label="Catatan"
         rows={2}
         className={`${inputClass} mt-4 resize-none`}
+        {...register("note")}
       />
 
       {/* Total */}
