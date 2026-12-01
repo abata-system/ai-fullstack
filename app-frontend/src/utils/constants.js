@@ -55,3 +55,7 @@ export const UPDATE_STEPS = [
 ];
 
 export const DELETABLE_STATUSES = [ORDER_STATUS.SELESAI, ORDER_STATUS.DIBATALKAN];
+
+// Online: hanya Selesai atau Dibatalkan. Offline: tidak punya update status, jadi selalu boleh dihapus.
+export const bolehDihapus = (order) =>
+  order.source === ORDER_SOURCE.OFFLINE || DELETABLE_STATUSES.includes(order.status);
