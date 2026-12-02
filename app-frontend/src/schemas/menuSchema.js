@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const MENU_LIMITS = { nameMax: 60, priceMax: 1000000 };
+export const MENU_LIMITS = { nameMax: 60, priceMax: 1000000, descMax: 300 };
 
 export const menuSchema = z.object({
   name: z
@@ -16,16 +16,26 @@ export const menuSchema = z.object({
   category: z
     .string()
     .trim()
-    .min(1, "Kategori wajib diisi.")
+    .min(1, "Kategori wajib diisi."),
+  description: z
+    .string()
+    .trim()
+    .max(MENU_LIMITS.descMax, `Deskripsi maksimal ${MENU_LIMITS.descMax} karakter.`),
 });
 
-export function validateMenu({ name, price, category }) {
+export function validateMenu({ name, price, category, description }) {
   const errors = {};
 
   if (!name.trim()) {
     errors.name = "Nama menu wajib diisi.";
   } else if (name.trim().length > MENU_LIMITS.nameMax) {
     errors.name = `Nama menu maksimal ${MENU_LIMITS.nameMax} karakter.`;
+  }
+
+  if (!description.trim()) {
+    errors.description = "Deskripsi wajib diisi.";
+  } else if (description.trim().length > MENU_LIMITS.descMax) {
+    errors.description = `Deskripsi maksimal ${MENU_LIMITS.descMax} karakter.`;
   }
 
   const harga = Number(price);

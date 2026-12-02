@@ -55,6 +55,7 @@ export default function MenuForm({
       name: initial?.name ?? "",
       price: initial ? String(initial.price) : "",
       category: initial?.category ?? "",
+      description: initial?.description ?? "",
     },
   });
   
@@ -87,6 +88,7 @@ export default function MenuForm({
       name: values.name.trim(),
       price: Number(values.price),
       category: values.category.trim(),
+      description: values.description.trim(),
       image,
       isAvailable: available,
     });
@@ -181,6 +183,21 @@ export default function MenuForm({
       </datalist>
       {formErrors.category && <p className="mt-1 text-xs text-red-600">{formErrors.category.message}</p>}
 
+      {/* Deskripsi */}
+      <label htmlFor="menu-description" className={`${labelClass} mt-6`}>
+        Deskripsi <span className="text-sm font-normal text-gray-500">(opsional)</span>
+      </label>
+      <textarea
+        id="menu-description"
+        rows={3}
+        placeholder="Contoh: Sayap ayam dengan bumbu khas. Nasi kebuli yang lezat."
+        className={`${inputClass} resize-none`}
+        {...register("description")}
+      />
+      {formErrors.description && (
+        <p className="mt-1 text-xs text-red-600">{formErrors.description.message}</p>
+      )}
+      
       {/* Ketersediaan */}
       <div className="mt-6 flex items-center justify-between">
         <div>
