@@ -153,3 +153,33 @@ model RiwayatStatusPesanan {
 
   @@map("riwayat_status_pesanan")
 }
+
+enum PeranChat {
+  user
+  assistant
+}
+
+model PercakapanChat {
+  id        String   @id @default(cuid()) @map("id_percakapan")
+  sessionId String   @map("session_id")
+  judul     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  pesan PesanChat[]
+
+  @@index([sessionId])
+  @@map("percakapan_chat")
+}
+
+model PesanChat {
+  id            String    @id @default(cuid()) @map("id_pesan_chat")
+  percakapanId  String    @map("id_percakapan")
+  peran         PeranChat
+  isi           String
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  percakapan PercakapanChat @relation(fields: [percakapanId], references: [id], onDelete: Cascade)
+
+  @@index([percakapanId, createdAt])
+  @@map("pesan_chat")
+}
