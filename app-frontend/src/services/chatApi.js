@@ -14,7 +14,7 @@ function getSessionId() {
 
 export async function sendChat(message) {
   const data = await api.post(
-    "/api/chat",
+    "/chat",
     {
       message,
       sessionId: getSessionId(),
@@ -34,7 +34,7 @@ export async function loadChatHistory() {
   if (!id) return [];
   try {
     return await api.get(
-      `/api/chat/${id}?sessionId=${encodeURIComponent(getSessionId())}`,
+      `/chat/${id}?sessionId=${encodeURIComponent(getSessionId())}`,
       { auth: false }
     );
   } catch {
