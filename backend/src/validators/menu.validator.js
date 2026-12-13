@@ -32,5 +32,7 @@ export const createMenuSchema = z.object({
 export const updateMenuSchema = z.object(fields).partial();
 
 export const chatSchema = z.object({
-    message: z.string().trim().min(1, 'Pesan wajib diisi.').max(500, 'Pesan maksimal 500 karakter.'),
+  message: z.string().min(1),
+  sessionId: z.string().min(1),
+  conversationId: z.string().nullish(),
 });

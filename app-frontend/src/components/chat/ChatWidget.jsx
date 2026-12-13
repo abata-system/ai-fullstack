@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bot, Send, UserRound } from 'lucide-react';
-import { sendChat } from '../../services/chatApi';
+import { sendChat,loadChatHistory } from '../../services/chatApi';
 
 const ChatWidget = () => {
     const navigate = useNavigate();
@@ -34,6 +34,15 @@ const ChatWidget = () => {
         setMessages((prev) => [...prev, { from: 'ai', text: reply }]);
         setSending(false);
     };
+
+    useEffect(() => {
+    loadChatHistory().then((riwayat) => {
+        if (riwayat.length > 0) {
+        // sesuaikan nama field dengan state pesanmu (misalnya role/text atau sender/text)
+        setMessages((prev) => [prev[0], ...riwayat]);
+        }
+    });
+    }, []);
 
     return (
         <main className="flex h-dvh flex-col bg-[#FFF0DF]">
