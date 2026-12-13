@@ -45,9 +45,52 @@ function fallbackReply(message, menus) {
     return 'Maaf, aku belum bisa menjawab itu. Kamu bisa bertanya tentang menu, harga, cara pembayaran, pengiriman, atau cara melacak pesanan.';
 }
 
-export const chat = async (req, res) => {
-    const { message } = req.validated;
+async function buatBalasan(message, menu) {
+    if (process.env.AI_SERVICE_URL) {
+        try {
+            const response = await fetch(process.env.AI_SERVICE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': process.env.AI_SERVICE_KEY || '',
+                },
+                body: JSON.stringify({ message, menu }),
+                signal: AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS) || 8000),
+            });
+            if (response.ok) {
+                const body = await response.json();
+                if (typeof body.reply === 'string' && body.reply.trim()) {
+                    return body.reply;
+                }
+            }
+            console.error('Layanan AI membalas status', response.status);
+        } catch (err) {
+            console.error('Layanan AI gagal:', err.message);
+        }
+    }
+    return fallbackReply(message, menu);
+}
 
+export const chat = async (req, res) => {
+    const { message, sessionId, conversationId } = req.validated;
+
+    // 1. Pakai percakapan yang ada, atau buat baru
+    let percakapan = conversationId
+        ? await prisma.percakapanChat.findFirst({ where: { id: conversationId, sessionId } })
+        : null;
+
+    if (!percakapan) {
+        percakapan = await prisma.percakapanChat.create({
+            data: { sessionId, judul: message.slice(0, 50) },
+        });
+    }
+
+    // 2. Simpan pesan user
+    await prisma.pesanChat.create({
+        data: { percakapanId: percakapan.id, peran: 'user', isi: message },
+    });
+
+    // 3. Ambil menu (kode lama kamu)
     const rows = await prisma.menu.findMany({
         where: { aktif: true },
         include: { kategori: true },
@@ -62,28 +105,25 @@ export const chat = async (req, res) => {
         isAvailable: m.tersedia,
     }));
 
-    if (process.env.AI_SERVICE_URL) {
-        try {
-        const response = await fetch(process.env.AI_SERVICE_URL, {
-            method: 'POST',
-            headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': process.env.AI_SERVICE_KEY || '',
-            },
-            body: JSON.stringify({ message, menu }),
-            signal: AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS) || 8000),
-        });
-        if (response.ok) {
-            const body = await response.json();
-            if (typeof body.reply === 'string' && body.reply.trim()) {
-            return res.json({ data: { reply: body.reply } });
-            }
-        }
-        console.error('Layanan AI membalas status', response.status);
-        } catch (err) {
-            console.error('Layanan AI gagal:', err.message);
-        }
-    }
+    // 4. Dapatkan balasan (layanan AI, atau fallback)
+    const reply = await buatBalasan(message, menu);
 
-    res.json({ data: { reply: fallbackReply(message, menu) } });
+    // 5. Simpan balasan
+    await prisma.pesanChat.create({
+        data: { percakapanId: percakapan.id, peran: 'assistant', isi: reply },
+    });
+
+    res.json({ data: { reply, conversationId: percakapan.id } });
+};
+
+export const getRiwayat = async (req, res) => {
+    const sessionId = String(req.query.sessionId || '');
+    const pesan = await prisma.pesanChat.findMany({
+        where: {
+            percakapanId: req.params.conversationId,
+            percakapan: { sessionId },
+        },
+        orderBy: { createdAt: 'asc' },
+    });
+    res.json({ data: pesan.map((m) => ({ role: m.peran, content: m.isi })) });
 };
