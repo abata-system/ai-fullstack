@@ -31,7 +31,7 @@ function fallbackReply(message, menus) {
     }
 
     if (/(lacak|status|kode pesanan|pesananku)/.test(q)) {
-        return 'Buka halaman Lacak Pesanan, lalu masukkan kode pesananmu (contoh: ABT-XXXXXX).';
+        return 'Buka halaman Lacak Pesanan, lalu masukkan kode pesananmu (contoh: ABT-1312-482915).';
     }
 
     if (/(ongkir|antar|kirim|ojek|delivery)/.test(q)) {
