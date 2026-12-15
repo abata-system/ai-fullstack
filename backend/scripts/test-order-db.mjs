@@ -13,6 +13,7 @@ const call = async (label, path, method = 'GET', body, headers = json) => {
 const valid = {
   customerName: 'Budi', phone: '081234567890', pickupMethod: 'ojek_online',
   address: 'Jl. Melati No. 10, Surabaya', note: 'sambal dipisah',
+  providerQris: 'DANA',
   items: [{ menuId: '1', qty: 2 }, { menuId: '11', qty: 1 }],
 };
 
