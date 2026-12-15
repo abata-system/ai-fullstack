@@ -5,6 +5,7 @@ export const ORDER_STATUS = {
     SIAP_KIRIM: 'siap_kirim',
     SELESAI: 'selesai',
     DIBATALKAN: 'dibatalkan',
+    KEDALUWARSA: 'kedaluwarsa',
 };
 
 export const PAYMENT_STATUS = {
@@ -14,7 +15,6 @@ export const PAYMENT_STATUS = {
 
 export const ORDER_SOURCE = { ONLINE: 'online', OFFLINE: 'offline' };
 
-// Urutan yang boleh dijalani admin (sama dengan NEXT_STATUS di frontend)
 export const NEXT_STATUS = {
     dibayar: 'diproses',
     diproses: 'siap_kirim',
@@ -22,12 +22,22 @@ export const NEXT_STATUS = {
 };
 
 export const ALL_STATUSES = Object.values(ORDER_STATUS);
-export const DELETABLE_STATUSES = [ORDER_STATUS.SELESAI, ORDER_STATUS.DIBATALKAN];
+export const DELETABLE_STATUSES = [
+    ORDER_STATUS.SELESAI,
+    ORDER_STATUS.DIBATALKAN,
+    ORDER_STATUS.KEDALUWARSA,
+];
 
-// Mengembalikan pesan error (string) kalau perubahan tidak boleh, atau null kalau boleh
 export function checkStatusChange(order, newStatus) {
-    if (!ALL_STATUSES.includes(newStatus) || newStatus === ORDER_STATUS.MENUNGGU_PEMBAYARAN) {
+    if (
+        !ALL_STATUSES.includes(newStatus) ||
+        newStatus === ORDER_STATUS.MENUNGGU_PEMBAYARAN ||
+        newStatus === ORDER_STATUS.KEDALUWARSA
+    ) {
         return 'Status tidak dikenal.';
+    }
+    if (order.status === ORDER_STATUS.KEDALUWARSA) {
+        return 'Pesanan yang sudah kedaluwarsa tidak bisa diubah.';
     }
     if (order.status === ORDER_STATUS.DIBATALKAN) {
         return 'Pesanan yang sudah dibatalkan tidak bisa diubah.';

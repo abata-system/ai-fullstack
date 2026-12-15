@@ -7,7 +7,12 @@ import { formatRupiah } from '../../utils/format';
 import { QRIS_PROVIDERS } from '../../utils/constants';
 
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const formatCountdown = (ms) => {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const d = String(s % 60).padStart(2, '0');
+    return `${m}:${d}`;
+};
 
 const OrderSuccessPage = () => {
     const { id: code } = useParams();
@@ -18,6 +23,7 @@ const OrderSuccessPage = () => {
     const [preview, setPreview] = useState('');
     const [uploading, setUploading] = useState(false);
     const [uploadMsg, setUploadMsg] = useState({ type: '', text: '' });
+    const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
         trackOrder(code).then(setOrder).catch((err) => setError(err.message));
@@ -29,6 +35,23 @@ const OrderSuccessPage = () => {
         setPreview(url);
         return () => URL.revokeObjectURL(url);
     }, [file]);
+
+    const remainingMs = order?.expiresAt ? new Date(order.expiresAt).getTime() - now : null;
+    const timeUp = remainingMs !== null && remainingMs <= 0;
+
+    useEffect(() => {
+        if (!order?.expiresAt) return;
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, [order?.expiresAt]);
+
+    useEffect(() => {
+        if (!timeUp) return;
+        const refresh = () => trackOrder(code).then(setOrder).catch(() => {});
+        refresh();
+        const timer = setInterval(refresh, 15000);
+        return () => clearInterval(timer);
+    }, [timeUp, code]);
 
     const checkStatus = async () => {
         try {
@@ -70,6 +93,7 @@ const OrderSuccessPage = () => {
             setOrder(await trackOrder(code));
         } catch (err) {
             setUploadMsg({ type: 'error', text: err.message });
+            trackOrder(code).then(setOrder).catch(() => {});
         } finally {
             setUploading(false);
         }
@@ -90,6 +114,23 @@ const OrderSuccessPage = () => {
             <main className="p-6 text-center">
                 <p className="font-bold">Pesanan dibatalkan.</p>
                 <Link to="/" className="underline">Kembali ke Menu</Link>
+            </main>
+        );
+    }
+
+    if (order.status === 'kedaluwarsa') {
+        return (
+            <main className="min-h-screen bg-[#FFF0DF] px-4 py-10">
+                <div className="mx-auto w-full max-w-md text-center">
+                    <p className="text-2xl font-bold text-gray-600">Pesanan Kedaluwarsa</p>
+                    <p className="mt-2">
+                        Batas waktu pembayaran terlewat, jadi pesanan <strong>{order.orderCode}</strong> dibatalkan otomatis.
+                        Silakan buat pesanan baru.
+                    </p>
+                    <Link to="/" className="mt-6 block rounded-xl bg-[#F97316] py-3 font-bold text-white">
+                        Pesan lagi
+                    </Link>
+                </div>
             </main>
         );
     }
@@ -143,6 +184,22 @@ const OrderSuccessPage = () => {
             <div className="mx-auto w-full max-w-md space-y-4 px-4 py-6 text-center">
                 <p>Silakan lakukan pembayaran sebesar:</p>
                 <p className="text-3xl font-bold text-[#F36F21]">{formatRupiah(order.total)}</p>
+                
+                {remainingMs !== null && (
+                    <div className={`rounded-xl p-3 ${timeUp ? 'bg-red-100 text-red-700' : 'bg-white'}`}>
+                        {timeUp ? (
+                            <p className="font-bold">Waktu pembayaran habis. Memeriksa status pesanan...</p>
+                        ) : (
+                            <>
+                                <p className="text-sm">Selesaikan pembayaran dalam</p>
+                                <p className="text-3xl font-bold tabular-nums text-[#F36F21]">
+                                    {formatCountdown(remainingMs)}
+                                </p>
+                            </>
+                        )}
+                    </div>
+                )}
+
                 <img src="/images/bayar/pembayaran.png" alt="QRIS toko" className="mx-auto w-64 rounded-xl bg-white p-3" />
                 <p>
                     Scan QRIS menggunakan <strong>{paymentDetail.replace('QRIS ', '').replace(/[()]/g, '')}</strong>, lalu ketik nominal sesuai total di atas.
@@ -168,7 +225,7 @@ const OrderSuccessPage = () => {
                     <button
                         type="button"
                         onClick={handleUpload}
-                        disabled={!file || uploading}
+                        disabled={!file || uploading || timeUp}
                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] py-3 font-bold text-white disabled:bg-gray-300"
                     >
                         <Upload size={22} />

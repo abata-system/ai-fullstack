@@ -6,8 +6,9 @@ import menuRoutes from './routes/menu.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import adminMenuRoutes from './routes/adminMenu.routes.js';
-import adminOrderRoutes from './routes/adminOrder.routes.js'; // dinyalakan lagi di 10D
+import adminOrderRoutes from './routes/adminOrder.routes.js';
 import chatRoutes from './routes/chat.routes.js';
+import cronRoutes from './routes/cron.routes.js';
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/admin', authRoutes);
 app.use('/api/admin/menu', adminMenuRoutes);
 app.use('/api/admin/orders', adminOrderRoutes);
+app.use('/api/cron', cronRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

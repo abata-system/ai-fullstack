@@ -8,7 +8,10 @@ const STYLE = {
   siap_kirim: "bg-blue-500 text-white",
   selesai: "bg-gray-400 text-white",
   dibatalkan: "bg-red-500 text-white",
+  kedaluwarsa: "bg-purple-200 text-purple-800",
 };
+
+const EXTRA_LABEL = { kedaluwarsa: "Kedaluwarsa" };
 
 export default function StatusBadge({ status }) {
   return (

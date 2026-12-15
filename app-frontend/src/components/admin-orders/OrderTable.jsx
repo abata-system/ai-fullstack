@@ -22,17 +22,22 @@ export default function OrderTable({
       {orders.map((order) => {
         const deletable = canDeleteOrder(order);
         const checked = selectedIds.includes(order.id);
+        const expired = order.status === "kedaluwarsa";
 
         return (
           <li key={order.id}>
             <button
-              type="button"
-              onClick={() => onSelect?.(order)}
-              aria-pressed={selectMode && deletable ? checked : undefined}
-              className={`flex w-full items-center justify-between gap-3 rounded-xl bg-white px-4 py-4 text-left shadow-[0_2px_8px_rgba(0,0,0,0.15)] focus-visible:outline-2 focus-visible:outline-orange-500 ${
-                checked ? "ring-2 ring-orange-500" : ""
-              } ${selectMode && !deletable ? "opacity-50" : ""}`}
-            >
+                type="button"
+                onClick={() => onSelect?.(order)}
+                aria-pressed={selectMode && deletable ? checked : undefined}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-orange-500 ${
+                  expired
+                    ? "bg-gray-50 opacity-60 shadow-none ring-1 ring-gray-200"
+                    : "bg-white shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
+                } ${checked ? "ring-2 ring-orange-500" : ""} ${
+                  selectMode && !deletable ? "opacity-50" : ""
+                }`}
+              >
               <div className="flex items-center gap-3">
                 {selectMode && deletable && (
                   <span

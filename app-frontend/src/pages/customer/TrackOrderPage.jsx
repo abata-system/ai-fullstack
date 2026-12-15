@@ -12,6 +12,7 @@ const TITLES = {
     siap_kirim: 'Pesanan siap',
     selesai: 'Pesanan selesai',
     dibatalkan: 'Pesanan dibatalkan',
+    kedaluwarsa: 'Pesanan kedaluwarsa',
 };
 
 const TrackOrderPage = () => {
@@ -62,7 +63,7 @@ const TrackOrderPage = () => {
         setError('');
     };
 
-    const active = mine.filter((o) => !['selesai', 'dibatalkan'].includes(o.status));
+    const active = mine.filter((o) => !['selesai', 'dibatalkan', 'kedaluwarsa'].includes(o.status));
     const order = code
         ? found
         : mine.find((o) => o.id === selectedId) || active[0] || mine[0];
@@ -115,7 +116,7 @@ const TrackOrderPage = () => {
 
                 {!loading && order && (
                     <>
-                        <div className={`rounded-xl p-5 text-white ${order.status === 'dibatalkan' ? 'bg-red-600' : 'bg-[#F97316]'}`}>
+                        <div className={`rounded-xl p-5 text-white ${order.status === 'dibatalkan' ? 'bg-red-600' : order.status === 'kedaluwarsa' ? 'bg-gray-500' : 'bg-[#F97316]'}`}>
                             <p className="text-xl font-bold md:text-2xl">{TITLES[order.status]}</p>
 
                             {order.orderCode && (
@@ -130,9 +131,20 @@ const TrackOrderPage = () => {
                                     Lihat pembayaran
                                 </Link>
                             )}
+
+                            {order.status === 'kedaluwarsa' && (
+                                <>
+                                    <p className="mt-3 text-sm">
+                                        Batas waktu pembayaran terlewat. Silakan buat pesanan baru.
+                                    </p>
+                                    <Link to="/" className="mt-3 inline-block rounded-lg bg-white px-4 py-2 font-semibold text-gray-700">
+                                        Pesan lagi
+                                    </Link>
+                                </>
+                            )}
                         </div>
 
-                        {order.status !== 'dibatalkan' && <StatusTimeline order={order} />}
+                        {!['dibatalkan', 'kedaluwarsa'].includes(order.status) && <StatusTimeline order={order} />}
                     </>
                 )}
 
