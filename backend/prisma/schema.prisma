@@ -15,6 +15,7 @@ enum StatusPesanan {
   siap_kirim
   selesai
   dibatalkan
+  kedaluwarsa
 }
 
 enum MetodePengambilan {
