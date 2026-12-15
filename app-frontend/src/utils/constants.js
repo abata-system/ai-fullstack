@@ -5,6 +5,7 @@ export const ORDER_STATUS = {
   SIAP_KIRIM: "siap_kirim",
   SELESAI: "selesai",
   DIBATALKAN: "dibatalkan",
+  KEDALUWARSA: "kedaluwarsa",
 };
 
 export const STATUS_LABEL = {
@@ -15,6 +16,7 @@ export const STATUS_LABEL = {
   siap_kirim: "Siap Kirim",
   selesai: "Selesai",
   dibatalkan: "Dibatalkan",
+  kedaluwarsa: "Kedaluwarsa",
 };
 
 export const STATUS_FLOW = [
@@ -54,9 +56,13 @@ export const UPDATE_STEPS = [
   { key: "selesai", label: "Selesai" },
 ];
 
-export const DELETABLE_STATUSES = [ORDER_STATUS.SELESAI, ORDER_STATUS.DIBATALKAN];
+export const DELETABLE_STATUSES = [
+  ORDER_STATUS.SELESAI,
+  ORDER_STATUS.DIBATALKAN,
+  ORDER_STATUS.KEDALUWARSA,
+];
 
-// Online: hanya Selesai atau Dibatalkan. Offline: tidak punya update status, jadi selalu boleh dihapus.
+// Online: hanya Selesai atau Dibatalkan. Offline, kedaluwarsa: tidak punya update status, jadi selalu boleh dihapus.
 export const canDeleteOrder = (order) =>
   order.source === ORDER_SOURCE.OFFLINE || DELETABLE_STATUSES.includes(order.status);
 
