@@ -127,7 +127,7 @@ const TrackOrderPage = () => {
                             )}
 
                             {order.status === 'menunggu_pembayaran' && (
-                                <Link to={`/order/${order.id}`} className="mt-3 block font-semibold underline">
+                                <Link to={`/order/${order.orderCode}`} className="mt-3 block font-semibold underline">
                                     Lihat pembayaran
                                 </Link>
                             )}
