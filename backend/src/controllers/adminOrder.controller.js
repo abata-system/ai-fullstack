@@ -79,7 +79,9 @@ export const listOrders = async (req, res) => {
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
     });
-    res.json({ data: orders.map(toListItem) });   
+    const aktif = orders.filter((o) => o.status !== ORDER_STATUS.KEDALUWARSA);
+    const kedaluwarsa = orders.filter((o) => o.status === ORDER_STATUS.KEDALUWARSA);
+    res.json({ data: [...aktif, ...kedaluwarsa].map(toListItem) });
 };
 
 export const getOrderDetail = async (req, res) => {
@@ -90,6 +92,9 @@ export const confirmPayment = async (req, res) => {
     const order = await findOrder(req.params.id);
     if (order.status === ORDER_STATUS.DIBATALKAN) {
         throw new AppError(400, 'Pesanan yang sudah dibatalkan tidak bisa diubah.');
+    }
+    if (order.status === ORDER_STATUS.KEDALUWARSA) {
+        throw new AppError(400, 'Pesanan sudah kedaluwarsa, pembayaran tidak bisa dikonfirmasi.');
     }
 
     if (!isPaid(order)) {
@@ -163,7 +168,7 @@ export const deleteOrders = async (req, res) => {
     const targets = found.filter((o) => canDeleteOrder(forRules(o)));
 
     if (targets.length === 0) {
-        throw new AppError(400, 'Hanya pesanan selesai atau dibatalkan yang bisa dihapus.');
+        throw new AppError(400, 'Hanya pesanan selesai, dibatalkan, atau kedaluwarsa yang bisa dihapus.');
     }
 
     await prisma.pesanan.updateMany({

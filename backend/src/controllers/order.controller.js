@@ -3,6 +3,7 @@ import { AppError } from '../middlewares/errorHandler.js';
 import { uploadImage } from '../lib/cloudinary.js';
 import { buildLines, createOrderRecord } from '../utils/orderBuilder.js';
 import { buildHistory, orderTotal } from '../utils/mappers.js';
+import { expiresAtOf } from '../utils/orderExpiry.js';
 
 export const createOrder = async (req, res) => {
     const { items, ...form } = req.validated;
@@ -47,6 +48,7 @@ export const trackOrder = async (req, res) => {
         providerQris: order.pembayaran?.providerQris ?? null,
         namaBank: order.pembayaran?.namaBank ?? null,
         proofSentAt: order.pembayaran?.buktiDikirimAt ?? null,
+        expiresAt: order.status === 'menunggu_pembayaran' && order.pembayaran?.status === 'belum_dibayar' && !order.pembayaran?.buktiDikirimAt ? expiresAtOf(order.createdAt): null,
         paymentNote: order.pembayaran?.catatanVerifikasi ?? null,
         total: orderTotal(order),
         pickupMethod: order.metodePengambilan,
@@ -70,6 +72,15 @@ export const uploadProof = async (req, res) => {
 
     if (!order || order.deletedAt || !order.pembayaran) throw new AppError(404, 'Pesanan tidak ditemukan.');
     if (order.status === 'dibatalkan') throw new AppError(409, 'Pesanan sudah dibatalkan.');
+    if (order.status === 'kedaluwarsa') throw new AppError(409, 'Pesanan sudah kedaluwarsa. Silakan buat pesanan baru.');
+    if (order.status === 'kedaluwarsa') throw new AppError(409, 'Pesanan sudah kedaluwarsa. Silakan buat pesanan baru.');
+    if (
+        order.pembayaran.status === 'belum_dibayar' &&
+        !order.pembayaran.buktiDikirimAt &&
+        Date.now() > expiresAtOf(order.createdAt).getTime()
+    ) {
+        throw new AppError(409, 'Waktu pembayaran sudah habis. Silakan buat pesanan baru.');
+    }
     if (order.pembayaran.status === 'dibayar') throw new AppError(409, 'Pesanan sudah dibayar.');
     if (!req.file) throw new AppError(400, 'Bukti pembayaran wajib diunggah.');
 

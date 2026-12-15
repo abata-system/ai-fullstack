@@ -514,8 +514,7 @@ export default function StatusActions({
   const tampilkanTombolUtama = !isOffline || belumDibayar;
   const tampilkanBatalkan = !selesai || isOffline;
 
-  // Pesanan dibatalkan bersifat final: tidak ada aksi lagi
-  if (dibatalkan) return null;
+  if (dibatalkan || order.status === "kedaluwarsa") return null;
 
   const handleConfirmCancel = async () => {
     setShowCancelConfirm(false);
