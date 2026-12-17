@@ -86,7 +86,7 @@ const CheckoutPage = () => {
 
                 <label className="block font-semibold lg:text-xl">
                     Nama
-                    <input {...register('customerName')} placeholder="Contoh: Lucinta Luna" className={inputClass} />
+                    <input {...register('customerName')} placeholder="Contoh: Mariposa" className={inputClass} />
                     {errors.customerName && <span className="block text-sm text-red-600">{errors.customerName.message}</span>}
                 </label>
 
@@ -109,7 +109,7 @@ const CheckoutPage = () => {
 
                 <label className="block font-semibold lg:text-xl">
                     Catatan (opsional)
-                    <textarea rows={2} {...register('note')} placeholder="Contoh: sambal dipisah" className={inputClass} />
+                    <textarea rows={2} {...register('note')} placeholder="Contoh: Es Teh" className={inputClass} />
                     {errors.note && <span className="block text-sm font-normal text-red-600">{errors.note.message}</span>}
                 </label>
 

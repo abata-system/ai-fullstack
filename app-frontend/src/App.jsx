@@ -35,7 +35,7 @@ function App() {
         <Route path="/menu/:id" element={<MenuDetailPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/order/:id" element={<OrderSuccessPage />} />
+        <Route path="/order/:code" element={<OrderSuccessPage />} />
         <Route path="/track" element={<TrackOrderPage />} />
         <Route path="/chat" element={<ChatWidget />} />
 
@@ -58,7 +58,7 @@ function App() {
           <Route index element={<Navigate to="orders" replace />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/offline" element={<OfflineOrderPage />} />
-          <Route path="orders/:id" element={<OrderDetailPage />} />
+          <Route path="orders/:code" element={<OrderDetailPage />} />
           <Route path="analitik" element={<AnalyticsPage />} />
           <Route path="menu" element={<MenuManagementPage />} />
         </Route>
