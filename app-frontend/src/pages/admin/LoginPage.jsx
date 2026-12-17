@@ -69,7 +69,7 @@ function LoginPage() {
             </h3>
 
             <p className="mt-[9px] text-[10px] leading-[1.5] text-[#f07824] min-[481px]:text-[11px]">
-              Jl. Medokan Asri Barat IX, Kec. Rungkut
+              Jl. Medokan Asri Barat IV, Kec. Rungkut
             </p>
 
           </div>

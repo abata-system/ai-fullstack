@@ -39,7 +39,7 @@ function fallbackReply(message, menus) {
     }
 
     if (/(alamat|lokasi|dimana|di mana)/.test(q)) {
-        return 'Abata Saudi Fried Chicken Surabaya: Jl. Medokan Asri Barat IX, Kec. Rungkut.';
+        return 'Abata Saudi Fried Chicken Surabaya: Jl. Medokan Asri Barat IV, Kec. Rungkut.';
     }
 
     return 'Maaf, aku belum bisa menjawab itu. Kamu bisa bertanya tentang menu, harga, cara pembayaran, pengiriman, atau cara melacak pesanan.';
