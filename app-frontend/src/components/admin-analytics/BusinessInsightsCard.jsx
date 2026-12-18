@@ -73,9 +73,9 @@ export default function BusinessInsightsCard({ insights }) {
             <em>Dibayar</em>.
           </li>
           <li>
-            <strong>Ekspor CSV:</strong> file <code>orders_clean.csv</code> dan{" "}
+            <strong>Ekspor & Impor CSV:</strong> file <code>orders_clean.csv</code> dan{" "}
             <code>order_items_clean.csv</code> sengaja tidak memuat nomor telepon/alamat pelanggan
-            demi privasi dan siap diunggah ke Dashboard Streamlit Tim Data Science.
+            demi privasi dan dapat dianalisis kembali kapan saja melalui fitur Impor CSV.
           </li>
         </ul>
       </details>

@@ -34,6 +34,26 @@ const PROVIDER_LABELS = {
     MBANK: 'M-Banking',
 };
 
+const VALUE_BUCKETS = [
+    { key: 'lt_20k', label: '< Rp20rb', min: 0, max: 19999 },
+    { key: '20k_35k', label: 'Rp20rb - Rp35rb', min: 20000, max: 35000 },
+    { key: '35k_50k', label: 'Rp35rb - Rp50rb', min: 35001, max: 50000 },
+    { key: '50k_75k', label: 'Rp50rb - Rp75rb', min: 50001, max: 75000 },
+    { key: 'gt_75k', label: '> Rp75rb', min: 75001, max: Infinity },
+];
+
+const TIME_SLOTS = [
+    { key: 'pagi', label: 'Pagi (06-11)', startHour: 6, endHour: 10 },
+    { key: 'siang', label: 'Siang (11-15)', startHour: 11, endHour: 14 },
+    { key: 'sore', label: 'Sore (15-18)', startHour: 15, endHour: 17 },
+    { key: 'malam', label: 'Malam (18-24)', startHour: 18, endHour: 23 },
+    { key: 'dini_hari', label: 'Dini Hari (00-06)', startHour: 0, endHour: 5 },
+];
+
+function isAddonCategory(categoryName) {
+    return /(add[\s-]*on|saus|topping|sambal|minuman)/i.test(String(categoryName || ''));
+}
+
 export function toWibDateKey(dateInput) {
     const dt = new Date(dateInput);
     if (Number.isNaN(dt.getTime())) return null;
@@ -42,6 +62,13 @@ export function toWibDateKey(dateInput) {
     const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
     const d = String(shifted.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+}
+
+export function toWibHour(dateInput) {
+    const dt = new Date(dateInput);
+    if (Number.isNaN(dt.getTime())) return null;
+    const shifted = new Date(dt.getTime() + WIB_OFFSET_MS);
+    return shifted.getUTCHours();
 }
 
 export function toWibDateTimeString(dateInput) {
@@ -110,7 +137,23 @@ const pct = (part, total) => (total > 0 ? round1((part / total) * 100) : 0);
 
 const rupiah = (n) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 
-export function buildOperationalInsights({ summary, bySource, topProducts, dailyTrend }) {
+function calcMedian(sortedNumbers) {
+    const n = sortedNumbers.length;
+    if (n === 0) return 0;
+    const mid = Math.floor(n / 2);
+    return n % 2 === 0
+        ? Math.round((sortedNumbers[mid - 1] + sortedNumbers[mid]) / 2)
+        : sortedNumbers[mid];
+}
+
+export function buildOperationalInsights({
+    summary,
+    bySource,
+    topProducts,
+    dailyTrend,
+    timeSlots,
+    addonSummary,
+}) {
     const insights = [];
 
     if (summary.totalOrders === 0) {
@@ -118,7 +161,7 @@ export function buildOperationalInsights({ summary, bySource, topProducts, daily
             type: 'info',
             title: 'Belum ada transaksi pada filter ini',
             description:
-                'Ubah rentang tanggal atau filter untuk melihat ringkasan, atau gunakan tab Dashboard Data Science (Streamlit) untuk melihat simulasi analitik.',
+                'Ubah rentang tanggal atau filter untuk melihat ringkasan, atau gunakan fitur Impor CSV untuk menganalisis file laporan pesanan.',
         });
         return insights;
     }
@@ -148,6 +191,26 @@ export function buildOperationalInsights({ summary, bySource, topProducts, daily
             type: 'success',
             title: `Menu terlaris: ${best.name}`,
             description: `Terjual ${best.quantity} porsi (${best.sharePercent}% dari total porsi) dengan nilai ${rupiah(best.grossValue)}. Pastikan ketersediaan bahan baku menu ini selalu siap.`,
+        });
+    }
+
+    if (timeSlots && timeSlots.length > 0) {
+        const peakSlot = [...timeSlots].sort((a, b) => b.orderCount - a.orderCount)[0];
+        if (peakSlot && peakSlot.orderCount > 0) {
+            insights.push({
+                type: 'info',
+                title: `Waktu tersibuk: ${peakSlot.label}`,
+                description: `${peakSlot.orderCount} pesanan (${peakSlot.sharePercent}%) masuk pada rentang waktu ini dengan nilai ${rupiah(peakSlot.grossValue)}. Siapkan stok gorengan dan kemasan sebelum jam puncak.`,
+            });
+        }
+    }
+
+    if (addonSummary && addonSummary.ordersWithAddon > 0 && addonSummary.topAddons.length > 0) {
+        const favAddon = addonSummary.topAddons[0];
+        insights.push({
+            type: 'success',
+            title: `Add-on menyertai ${addonSummary.addonAttachRate}% pesanan`,
+            description: `Tambahan terpopuler adalah ${favAddon.name} (${favAddon.quantity} porsi, ${rupiah(favAddon.grossValue)}). Peluang paket bundling untuk menaikkan nilai transaksi rata-rata.`,
         });
     }
 
@@ -191,6 +254,21 @@ export function buildAnalyticsReport(orders, filters = {}) {
     let activeOrders = 0;
     let totalItemsSold = 0;
     let paidItemsSold = 0;
+    let ordersWithAddon = 0;
+
+    const orderTotals = [];
+    const valueBucketCounts = VALUE_BUCKETS.map((b) => ({
+        key: b.key,
+        label: b.label,
+        orderCount: 0,
+        grossValue: 0,
+    }));
+    const timeSlotMap = new Map(
+        TIME_SLOTS.map((slot) => [
+            slot.key,
+            { key: slot.key, label: slot.label, orderCount: 0, grossValue: 0 },
+        ])
+    );
 
     const dailyMap = new Map();
     const sourceMap = new Map([
@@ -212,6 +290,7 @@ export function buildAnalyticsReport(orders, filters = {}) {
     const paymentMethodMap = new Map();
     const pickupMap = new Map();
     const productMap = new Map();
+    const addonMap = new Map();
     const categoryMap = new Map();
 
     const recentOrders = [];
@@ -222,8 +301,25 @@ export function buildAnalyticsReport(orders, filters = {}) {
         const paymentStatus = order.pembayaran?.status ?? 'belum_dibayar';
         const isPaid = paymentStatus === 'dibayar';
 
+        orderTotals.push(total);
         grossOrderValue += total;
         totalItemsSold += itemCount;
+
+        const bucketIdx = VALUE_BUCKETS.findIndex((b) => total >= b.min && total <= b.max);
+        if (bucketIdx >= 0) {
+            valueBucketCounts[bucketIdx].orderCount += 1;
+            valueBucketCounts[bucketIdx].grossValue += total;
+        }
+
+        const wibHour = toWibHour(order.createdAt);
+        if (wibHour !== null) {
+            const slotDef = TIME_SLOTS.find((s) => wibHour >= s.startHour && wibHour <= s.endHour);
+            if (slotDef) {
+                const slot = timeSlotMap.get(slotDef.key);
+                slot.orderCount += 1;
+                slot.grossValue += total;
+            }
+        }
 
         if (isPaid) {
             paidOrders += 1;
@@ -239,7 +335,6 @@ export function buildAnalyticsReport(orders, filters = {}) {
         else if (order.status === 'dibatalkan') cancelledOrders += 1;
         else activeOrders += 1;
 
-        // Daily trend (WIB)
         const dateKey = toWibDateKey(order.createdAt);
         if (dateKey) {
             if (!dailyMap.has(dateKey)) {
@@ -262,7 +357,6 @@ export function buildAnalyticsReport(orders, filters = {}) {
             }
         }
 
-        // By source
         const srcEntry = sourceMap.get(order.sumber) ?? {
             source: order.sumber,
             label: SOURCE_LABELS[order.sumber] ?? order.sumber,
@@ -279,7 +373,6 @@ export function buildAnalyticsReport(orders, filters = {}) {
         }
         sourceMap.set(order.sumber, srcEntry);
 
-        // By order status
         if (!statusMap.has(order.status)) {
             statusMap.set(order.status, {
                 status: order.status,
@@ -292,7 +385,6 @@ export function buildAnalyticsReport(orders, filters = {}) {
         stEntry.orderCount += 1;
         stEntry.grossValue += total;
 
-        // By payment status
         if (!paymentStatusMap.has(paymentStatus)) {
             paymentStatusMap.set(paymentStatus, {
                 status: paymentStatus,
@@ -305,7 +397,6 @@ export function buildAnalyticsReport(orders, filters = {}) {
         psEntry.orderCount += 1;
         psEntry.grossValue += total;
 
-        // By payment method
         const pm = formatPaymentMethodGroup(order);
         if (!paymentMethodMap.has(pm.key)) {
             paymentMethodMap.set(pm.key, {
@@ -319,8 +410,8 @@ export function buildAnalyticsReport(orders, filters = {}) {
         pmEntry.orderCount += 1;
         pmEntry.grossValue += total;
 
-        // By pickup method
-        const pickupKey = order.metodePengambilan ?? (order.sumber === 'offline' ? 'langsung_outlet' : 'ambil_sendiri');
+        const pickupKey =
+            order.metodePengambilan ?? (order.sumber === 'offline' ? 'langsung_outlet' : 'ambil_sendiri');
         if (!pickupMap.has(pickupKey)) {
             pickupMap.set(pickupKey, {
                 method: pickupKey,
@@ -333,8 +424,8 @@ export function buildAnalyticsReport(orders, filters = {}) {
         pkEntry.orderCount += 1;
         pkEntry.grossValue += total;
 
-        // Products & Categories
         const seenMenusInOrder = new Set();
+        let hasAddonInOrder = false;
         for (const line of order.item ?? []) {
             const qty = Number(line.jumlah);
             const price = Number(line.hargaSatuan);
@@ -367,6 +458,22 @@ export function buildAnalyticsReport(orders, filters = {}) {
                 seenMenusInOrder.add(menuKey);
             }
 
+            if (isAddonCategory(category)) {
+                hasAddonInOrder = true;
+                if (!addonMap.has(menuKey)) {
+                    addonMap.set(menuKey, {
+                        menuId: menuKey,
+                        name: line.namaMenu,
+                        category,
+                        quantity: 0,
+                        grossValue: 0,
+                    });
+                }
+                const addon = addonMap.get(menuKey);
+                addon.quantity += qty;
+                addon.grossValue += lineTotal;
+            }
+
             if (!categoryMap.has(category)) {
                 categoryMap.set(category, { category, quantity: 0, grossValue: 0 });
             }
@@ -374,6 +481,7 @@ export function buildAnalyticsReport(orders, filters = {}) {
             cat.quantity += qty;
             cat.grossValue += lineTotal;
         }
+        if (hasAddonInOrder) ordersWithAddon += 1;
 
         if (recentOrders.length < 50) {
             recentOrders.push({
@@ -396,6 +504,11 @@ export function buildAnalyticsReport(orders, filters = {}) {
     const averagePaidOrderValue = paidOrders > 0 ? Math.round(paidOrderValue / paidOrders) : 0;
     const averageItemsPerOrder = totalOrders > 0 ? round1(totalItemsSold / totalOrders) : 0;
 
+    const sortedTotals = [...orderTotals].sort((a, b) => a - b);
+    const minOrderValue = sortedTotals.length > 0 ? sortedTotals[0] : 0;
+    const maxOrderValue = sortedTotals.length > 0 ? sortedTotals[sortedTotals.length - 1] : 0;
+    const medianOrderValue = calcMedian(sortedTotals);
+
     const onlineStat = sourceMap.get('online');
     const offlineStat = sourceMap.get('offline');
 
@@ -414,6 +527,9 @@ export function buildAnalyticsReport(orders, filters = {}) {
         paidOrderValue,
         averagePaidOrderValue,
         averageItemsPerOrder,
+        minOrderValue,
+        medianOrderValue,
+        maxOrderValue,
         paidRate: pct(paidOrders, totalOrders),
         completionRate: pct(completedOrders, totalOrders),
         cancelledRate: pct(cancelledOrders, totalOrders),
@@ -465,11 +581,35 @@ export function buildAnalyticsReport(orders, filters = {}) {
         }))
         .sort((a, b) => b.quantity - a.quantity || b.grossValue - a.grossValue);
 
+    const orderValueDistribution = valueBucketCounts.map((b) => ({
+        ...b,
+        sharePercent: pct(b.orderCount, totalOrders),
+    }));
+
+    const timeSlots = [...timeSlotMap.values()].map((s) => ({
+        ...s,
+        sharePercent: pct(s.orderCount, totalOrders),
+    }));
+
+    const totalAddonQty = [...addonMap.values()].reduce((sum, a) => sum + a.quantity, 0);
+    const totalAddonValue = [...addonMap.values()].reduce((sum, a) => sum + a.grossValue, 0);
+    const addonSummary = {
+        ordersWithAddon,
+        addonAttachRate: pct(ordersWithAddon, totalOrders),
+        totalAddonQty,
+        totalAddonValue,
+        topAddons: [...addonMap.values()]
+            .map((a) => ({ ...a, sharePercent: pct(a.quantity, totalAddonQty) }))
+            .sort((a, b) => b.quantity - a.quantity || b.grossValue - a.grossValue),
+    };
+
     const insights = buildOperationalInsights({
         summary,
         bySource,
         topProducts,
         dailyTrend,
+        timeSlots,
+        addonSummary,
     });
 
     return {
@@ -491,6 +631,9 @@ export function buildAnalyticsReport(orders, filters = {}) {
         byPickupMethod,
         topProducts,
         byCategory,
+        orderValueDistribution,
+        timeSlots,
+        addonSummary,
         recentOrders,
         insights,
     };
@@ -512,8 +655,7 @@ function toCsv(headers, rows) {
     return `${lines.join('\r\n')}\r\n`;
 }
 
-// Pemetaan nama menu aplikasi ke menu_id katalog Data Science agar file order_items_clean.csv
-// langsung terbaca di grafik produk Dashboard Streamlit tim Data Science.
+// Pemetaan nama menu aplikasi ke kode menu standar katalog tim Data Science
 const DS_MENU_ID_BY_NAME = {
     'nasi kebuli sayap': 'KBL-SAYAP',
     'paket nasi kebuli sayap': 'KBL-SAYAP',
@@ -540,8 +682,7 @@ function resolveDsMenuId(line) {
     return DS_MENU_ID_BY_NAME[normalized] ?? String(line.menuId);
 }
 
-// Skema kompatibel dengan data-scientist/task-a-website/app/streamlit_app.py (orders_clean.csv)
-// Tanpa data pribadi sensitif pelanggan (nomor ponsel / alamat) demi privasi.
+// Skema ekspor CSV terstandar tanpa data pribadi sensitif pelanggan (nomor ponsel / alamat)
 export function buildOrdersCsv(orders) {
     const headers = [
         'order_id',
@@ -575,8 +716,6 @@ export function buildOrdersCsv(orders) {
     return toCsv(headers, rows);
 }
 
-// Skema kompatibel dengan data-scientist/task-a-website/app/streamlit_app.py (order_items_clean.csv)
-// Kolom bernama item_name (bukan menu_name) agar tidak bentrok saat pandas merge di Streamlit.
 export function buildOrderItemsCsv(orders) {
     const headers = [
         'order_item_id',

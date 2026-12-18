@@ -72,8 +72,12 @@ export default function RecentOrdersPreview({ orders }) {
               {visible.map((order) => (
                 <tr
                   key={order.id}
-                  onClick={() => navigate(`/admin/orders/${order.id}`)}
-                  className="cursor-pointer transition hover:bg-[#FFF8F2]"
+                  onClick={() => {
+                    if (!order.isCsvRow) navigate(`/admin/orders/${order.id}`);
+                  }}
+                  className={`transition ${
+                    order.isCsvRow ? "" : "cursor-pointer hover:bg-[#FFF8F2]"
+                  }`}
                 >
                   <td className="px-3 py-3 font-bold text-[#3D251C]">
                     <div>{order.code}</div>

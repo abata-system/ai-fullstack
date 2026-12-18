@@ -2,24 +2,6 @@ import { api, TOKEN_KEY } from "./api";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
-export const DEFAULT_STREAMLIT_URL =
-  "https://appapppy-vlfd3uefnzxeklezwakvnz.streamlit.app/";
-
-export const STREAMLIT_DASHBOARD_URL =
-  import.meta.env.VITE_STREAMLIT_DASHBOARD_URL || DEFAULT_STREAMLIT_URL;
-
-export function getStreamlitEmbedUrl(baseUrl = STREAMLIT_DASHBOARD_URL) {
-  try {
-    const url = new URL(baseUrl);
-    if (!url.searchParams.has("embed")) {
-      url.searchParams.set("embed", "true");
-    }
-    return url.toString();
-  } catch {
-    return baseUrl;
-  }
-}
-
 function buildQueryParams(filters = {}) {
   const params = new URLSearchParams();
   if (filters.startDate) params.set("startDate", filters.startDate);

@@ -143,6 +143,26 @@ test('buildAnalyticsReport aggregates KPI, daily trend, channels, products, and 
     assert.equal(report.topProducts[0].grossValue, 69000);
     assert.equal(report.topProducts[0].orderCount, 2);
 
+    // Order value distribution & median/min/max
+    assert.equal(report.summary.minOrderValue, 23000);
+    assert.equal(report.summary.medianOrderValue, 28000);
+    assert.equal(report.summary.maxOrderValue, 51000);
+    assert.equal(
+        report.orderValueDistribution.reduce((s, b) => s + b.orderCount, 0),
+        3
+    );
+
+    // Time slots (WIB)
+    const siangSlot = report.timeSlots.find((s) => s.key === 'siang');
+    assert.equal(siangSlot.orderCount, 2);
+    const diniSlot = report.timeSlots.find((s) => s.key === 'dini_hari');
+    assert.equal(diniSlot.orderCount, 1);
+
+    // Add-on summary
+    assert.equal(report.addonSummary.ordersWithAddon, 1);
+    assert.equal(report.addonSummary.totalAddonQty, 1);
+    assert.equal(report.addonSummary.topAddons[0].name, 'Sambal Hijau');
+
     // Operational insight flags pending payment verification
     assert.ok(
         report.insights.some((i) => i.type === 'warning' && i.title.includes('menunggu verifikasi'))
@@ -153,12 +173,14 @@ test('buildAnalyticsReport handles empty orders cleanly', () => {
     const report = buildAnalyticsReport([]);
     assert.equal(report.summary.totalOrders, 0);
     assert.equal(report.summary.averagePaidOrderValue, 0);
+    assert.equal(report.summary.medianOrderValue, 0);
     assert.equal(report.dailyTrend.length, 0);
     assert.equal(report.topProducts.length, 0);
+    assert.equal(report.addonSummary.ordersWithAddon, 0);
     assert.equal(report.insights.length, 1);
 });
 
-test('CSV exports match Data Science Streamlit schema and omit customer phone/address', () => {
+test('CSV exports match Data Science schema and omit customer phone/address', () => {
     const ordersCsv = buildOrdersCsv(sampleOrders);
     const [headerLine, ...dataLines] = ordersCsv.trim().split('\r\n');
     const headers = headerLine.split(',');
@@ -187,7 +209,7 @@ test('CSV exports match Data Science Streamlit schema and omit customer phone/ad
     assert.equal(
         itemHeaders.includes('menu_name'),
         false,
-        'must not include menu_name so Streamlit pandas merge does not collide'
+        'must not include menu_name so pandas catalog merge does not collide'
     );
     assert.ok(itemLines[0].includes('KBL-DADA-ATAS'), 'should map known menu to DS catalog menu_id');
     assert.equal(itemLines.length, 4);
