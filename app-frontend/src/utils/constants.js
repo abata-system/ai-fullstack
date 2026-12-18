@@ -10,6 +10,8 @@ export const ORDER_STATUS = {
 export const STATUS_LABEL = {
   menunggu_pembayaran: "Menunggu",
   belum_dibayar: "Belum dibayar",
+  menunggu_verifikasi: "Verifikasi",
+  ditolak: "Ditolak",
   dibayar: "Dibayar",
   diproses: "Diproses",
   siap_kirim: "Siap Kirim",

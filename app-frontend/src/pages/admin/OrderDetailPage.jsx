@@ -194,7 +194,7 @@ export default function OrderDetailPage() {
                       type="button"
                       onClick={handleSalinAlamat}
                       className={`mt-2 font-semibold underline ${
-                        tersalin ? "text-green-600" : "text-blue-600 hover:text-blue-800"
+                        tersalin ? "text-stone-500" : "text-abata-brown hover:text-abata-ink"
                       }`}
                     >
                       {tersalin ? "Tersalin!" : "Salin alamat"}
