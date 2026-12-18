@@ -38,7 +38,14 @@ Server berjalan di `http://localhost:5000`.
 
 Bukti pembayaran dan foto menu disimpan di Cloudinary. Database hanya menyimpan URL-nya.
 
+## Analitik & Laporan UMKM
+
+Endpoint khusus admin (memerlukan header `Authorization: Bearer <token>`):
+
+- `GET /api/admin/analytics` — ringkasan KPI, tren harian (WIB), distribusi kanal/status/pembayaran, menu terlaris, pratinjau pesanan, dan rekomendasi operasional. Mendukung filter query: `startDate`, `endDate` (`YYYY-MM-DD`), `source` (`all|online|offline`), `status`, dan `paymentStatus`.
+- `GET /api/admin/analytics/export?type=orders|items` — mengunduh laporan CSV dengan skema kompatibel dashboard Streamlit tim Data Science (`orders_clean.csv` / `order_items_clean.csv`), tanpa menyertakan nomor ponsel atau alamat pelanggan.
+
 ## Catatan
 
 - Jangan commit file `.env`.
-- Belum tersedia: analitik pesanan dan penolakan bukti pembayaran.
+- Belum tersedia: penolakan bukti pembayaran.
