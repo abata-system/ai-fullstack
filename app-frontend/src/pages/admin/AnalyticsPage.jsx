@@ -8,7 +8,7 @@ import DailyTrendChart from "@/components/admin-analytics/DailyTrendChart";
 import ChannelAndStatusCharts from "@/components/admin-analytics/ChannelAndStatusCharts";
 import TopProductsPanel from "@/components/admin-analytics/TopProductsPanel";
 import OrderDistributionAndPeakPanel from "@/components/admin-analytics/OrderDistributionAndPeakPanel";
-import BusinessInsightsCard from "@/components/admin-analytics/BusinessInsightsCard";
+import PeriodSummary from "@/components/admin-analytics/PeriodSummary";
 import RecentOrdersPreview from "@/components/admin-analytics/RecentOrdersPreview";
 import { downloadAnalyticsCsv, getOrderAnalytics } from "@/services/analyticsApi";
 import { buildCsvAnalyticsReport, parseUploadedAnalyticsCsv } from "@/utils/csvAnalyticsParser";
@@ -302,6 +302,20 @@ export default function AnalyticsPage() {
         ) : (
           report && (
             <>
+              {!isCsvMode && report.summary.pendingVerificationOrders > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-5 py-3 text-sm shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
+                  <span>
+                    {report.summary.pendingVerificationOrders} pesanan menunggu verifikasi pembayaran.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/admin/orders")}
+                    className="print:hidden text-sm font-semibold text-abata-orange hover:underline"
+                  >
+                    Buka daftar pesanan
+                  </button>
+                </div>
+              )}
               <KpiSummaryCards summary={report.summary} />
               <DailyTrendChart data={report.dailyTrend} />
               <ChannelAndStatusCharts
@@ -319,7 +333,7 @@ export default function AnalyticsPage() {
                 addonSummary={report.addonSummary}
               />
               <TopProductsPanel topProducts={report.topProducts} byCategory={report.byCategory} />
-              <BusinessInsightsCard insights={report.insights} />
+              <PeriodSummary report={report} />
               <RecentOrdersPreview orders={report.recentOrders} />
             </>
           )
