@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum StatusPesanan {
+  menunggu_pembayaran
+  dibayar
+  diproses
+  siap_kirim
+  selesai
+  dibatalkan
+  kedaluwarsa
+}
+
+enum MetodePengambilan {
+  ambil_sendiri
+  ojek_online
+}
+
+enum SumberPesanan {
+  online
+  offline
+}
+
+enum MetodePembayaran {
+  qris
+  transfer_bank
+  tunai
+}
+
+enum StatusPembayaran {
+  belum_dibayar
+  menunggu_verifikasi
+  dibayar
+  ditolak
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement()) @map("id_admin")
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  pesanan    Pesanan[]              @relation("PesananDiinput")
+  pembayaran Pembayaran[]           @relation("PembayaranDikonfirmasi")
+  riwayat    RiwayatStatusPesanan[] @relation("RiwayatDiubah")
+
+  @@map("admin")
+}
+
+model Kategori {
+  id      Int    @id @default(autoincrement()) @map("id_kategori")
+  nama    String @unique @map("nama_kategori")
+  urutan  Int    @default(0) @db.SmallInt
+
+  menu Menu[]
+
+  @@map("kategori")
+}
+
+model Menu {
+  id         Int      @id @default(autoincrement()) @map("id_menu")
+  kategoriId Int      @map("id_kategori")
+  nama       String   @map("nama_menu")
+  harga      Decimal  @db.Decimal(12, 0)
+  deskripsi  String   @default("")
+  gambarUrl  String   @default("") @map("gambar_url")
+  tersedia   Boolean  @default(true)
+  aktif      Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  kategori Kategori      @relation(fields: [kategoriId], references: [id])
+  item     ItemPesanan[]
+
+  @@map("menu")
+}
+
+model Pesanan {
+  id                Int                @id @default(autoincrement()) @map("id_pesanan")
+  adminId           Int?               @map("id_admin")
+  kode              String             @unique @map("kode_pesanan")
+  namaPelanggan     String             @default("") @map("nama_pelanggan")
+  nomorPonsel       String             @default("") @map("nomor_ponsel")
+  alamatPengiriman  String             @default("") @map("alamat_pengiriman")
+  catatan           String             @default("")
+  metodePengambilan MetodePengambilan? @map("metode_pengambilan")
+  sumber            SumberPesanan      @map("sumber_pesanan")
+  status            StatusPesanan      @default(menunggu_pembayaran) @map("status_pesanan")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  deletedAt         DateTime?          @map("deleted_at")
+
+  admin      Admin?                 @relation("PesananDiinput", fields: [adminId], references: [id])
+  item       ItemPesanan[]
+  pembayaran Pembayaran?
+  riwayat    RiwayatStatusPesanan[]
+
+  @@map("pesanan")
+}
+
+model ItemPesanan {
+  id          Int     @id @default(autoincrement()) @map("id_item_pesanan")
+  pesananId   Int     @map("id_pesanan")
+  menuId      Int     @map("id_menu")
+  namaMenu    String  @map("nama_menu")
+  jumlah      Int     @db.SmallInt
+  hargaSatuan Decimal @map("harga_satuan") @db.Decimal(12, 0)
+
+  pesanan Pesanan @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+  menu    Menu    @relation(fields: [menuId], references: [id])
+
+  @@map("item_pesanan")
+}
+
+model Pembayaran {
+  id                 Int              @id @default(autoincrement()) @map("id_pembayaran")
+  pesananId          Int              @unique @map("id_pesanan")
+  metode             MetodePembayaran @default(qris) @map("metode_pembayaran")
+  namaBank           String?          @map("nama_bank")
+  providerQris       String?          @map("provider_qris")
+  jumlahBayar        Decimal          @map("jumlah_bayar") @db.Decimal(12, 0)
+  buktiUrl           String?          @map("bukti_pembayaran_url")
+  buktiDikirimAt     DateTime?        @map("bukti_dikirim_at")
+  status             StatusPembayaran @default(belum_dibayar) @map("status_pembayaran")
+  catatanVerifikasi  String?          @map("catatan_verifikasi")
+  dikonfirmasiOleh   Int?             @map("dikonfirmasi_oleh")
+  dikonfirmasiAt     DateTime?        @map("dikonfirmasi_at")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  pesanan Pesanan @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+  admin   Admin?  @relation("PembayaranDikonfirmasi", fields: [dikonfirmasiOleh], references: [id])
+
+  @@map("pembayaran")
+}
+
+model RiwayatStatusPesanan {
+  id         Int            @id @default(autoincrement()) @map("id_riwayat_status_pesanan")
+  pesananId  Int            @map("id_pesanan")
+  statusLama StatusPesanan? @map("status_lama")
+  statusBaru StatusPesanan  @map("status_baru")
+  diubahOleh Int?           @map("diubah_oleh")
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  pesanan Pesanan @relation(fields: [pesananId], references: [id], onDelete: Cascade)
+  admin   Admin?  @relation("RiwayatDiubah", fields: [diubahOleh], references: [id])
+
+  @@map("riwayat_status_pesanan")
+}
+
+enum PeranChat {
+  user
+  assistant
+}
+
+model PercakapanChat {
+  id        String   @id @default(cuid()) @map("id_percakapan")
+  sessionId String   @map("session_id")
+  judul     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  pesan PesanChat[]
+
+  @@index([sessionId])
+  @@map("percakapan_chat")
+}
+
+model PesanChat {
+  id            String    @id @default(cuid()) @map("id_pesan_chat")
+  percakapanId  String    @map("id_percakapan")
+  peran         PeranChat
+  isi           String
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  percakapan PercakapanChat @relation(fields: [percakapanId], references: [id], onDelete: Cascade)
+
+  @@index([percakapanId, createdAt])
+  @@map("pesan_chat")
+}
