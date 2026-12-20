@@ -3,93 +3,46 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   ClipboardCheck,
+  HelpCircle,
   LogOut,
+  Menu,
+  MessageSquareText,
   ShoppingBasket,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  SheetContent,
+} from "@/components/ui/Dialog.jsx";
+import HelpGuideDialog from "@/components/ui/HelpGuideDialog.jsx";
 
 const BROWN = "#6B3416";
 const ORANGE = "#F47B20";
 const FONT = '"Poppins", system-ui, sans-serif';
 
-const SIDEBAR_WIDTH = "280px"; 
-
 const NAV = [
   { to: "/admin/orders", label: "Pesanan", icon: ShoppingBasket, end: true },
   { to: "/admin/analitik", label: "Analitik pesanan", icon: BarChart3 },
+  { to: "/admin/ai", label: "Antrean AI", icon: MessageSquareText },
   { to: "/admin/orders/offline", label: "Input pesanan offline", icon: ClipboardCheck },
   { to: "/admin/menu", label: "Kelola menu", icon: UtensilsCrossed },
 ];
-
-const baseItemStyle = {
-  display: "flex",
-  alignItems: "center",
-  gap: "14px", 
-  width: "100%",
-  height: "60px", 
-  padding: "0 24px", 
-  boxSizing: "border-box",
-  border: "none",
-  borderRadius: 0,
-  margin: 0,
-  textAlign: "left",
-  textDecoration: "none",
-  cursor: "pointer",
-  color: "#FFFFFF",
-  fontFamily: FONT,
-  fontSize: "15px", 
-  fontWeight: 500,
-  lineHeight: 1.2,
-};
-
-const itemStyle = (active) => ({
-  ...baseItemStyle,
-  backgroundColor: active ? ORANGE : "transparent",
-});
-
-const iconBoxStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "24px",
-  height: "24px",
-  flexShrink: 0,
-};
-
-const modalButtonStyle = {
-  flex: 1,
-  height: "44px",
-  border: "none",
-  borderRadius: "8px",
-  backgroundColor: ORANGE,
-  color: "#FFFFFF",
-  fontFamily: FONT,
-  fontSize: "18px",
-  fontWeight: 600,
-  cursor: "pointer",
-};
 
 function Brand() {
   const [logoError, setLogoError] = useState(false);
 
   return (
-    <div style={{ padding: "40px 16px 24px", textAlign: "center" }}>
+    <div className="px-4 pb-6 pt-8 text-center">
       {logoError ? (
         <div
-          style={{
-            width: "100px", 
-            height: "100px",
-            margin: "0 auto",
-            borderRadius: "9999px",
-            backgroundColor: ORANGE,
-            color: "#FFFFFF",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontFamily: FONT,
-            fontWeight: 700,
-          }}
+          className="mx-auto flex h-24 w-24 items-center justify-center rounded-full font-bold text-white"
+          style={{ backgroundColor: ORANGE, fontFamily: FONT }}
         >
           äbata
         </div>
@@ -97,96 +50,72 @@ function Brand() {
         <img
           src="/images/logo/logo-abata.png"
           alt="Abata Saudi Fried Chicken"
-          style={{
-            width: "100px", 
-            height: "100px",
-            margin: "0 auto",
-            borderRadius: "9999px",
-            objectFit: "cover",
-            display: "block",
-          }}
+          className="mx-auto block h-24 w-24 rounded-full object-cover"
           onError={() => setLogoError(true)}
         />
       )}
-      <p
-        style={{
-          margin: "14px 0 0",
-          fontFamily: FONT,
-          fontSize: "13px", 
-          fontWeight: 600,
-          color: ORANGE,
-        }}
-      >
+      <p className="mt-3 text-[13px] font-semibold" style={{ color: ORANGE }}>
         Surabaya
       </p>
-      <p
-        style={{
-          margin: "2px 0 0",
-          fontFamily: FONT,
-          fontSize: "11px", 
-          lineHeight: 1.4,
-          color: ORANGE,
-        }}
-      >
+      <p className="mt-0.5 text-[11px] leading-snug" style={{ color: ORANGE }}>
         Jl. Medokan Asri Bar. IV, Kec. Rungkut
       </p>
     </div>
   );
 }
 
-function LogoutConfirmModal({ onConfirm, onCancel }) {
+function SidebarContent({ onNavigate, onOpenHelp, onRequestLogout, logoutActive }) {
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="logout-title"
-      onClick={onCancel}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 50,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-      }}
+      className="flex h-full flex-col overflow-y-auto text-white"
+      style={{ backgroundColor: BROWN, fontFamily: FONT }}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "100%",
-          maxWidth: "340px",
-          boxSizing: "border-box",
-          padding: "28px 24px",
-          borderRadius: "20px",
-          backgroundColor: "#FFFFFF",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
-          fontFamily: FONT,
-        }}
-      >
-        <h2
-          id="logout-title"
-          style={{
-            margin: 0,
-            textAlign: "center",
-            fontSize: "20px",
-            fontWeight: 600,
-            color: "#000000",
-          }}
-        >
-          Anda yakin ingin keluar?
-        </h2>
+      <Brand />
 
-        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
-          <button type="button" onClick={onConfirm} style={modalButtonStyle}>
-            Ya
-          </button>
-          <button type="button" onClick={onCancel} style={modalButtonStyle}>
-            Tidak
-          </button>
-        </div>
-      </div>
+      <nav className="mt-2 flex flex-1 flex-col">
+        {NAV.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex h-14 w-full items-center gap-3.5 px-6 text-[15px] font-medium transition-colors ${
+                isActive ? "bg-abata-orange text-white" : "text-white hover:bg-white/10"
+              }`
+            }
+          >
+            <Icon size={22} strokeWidth={1.8} className="shrink-0" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            onOpenHelp();
+          }}
+          className="flex h-14 w-full cursor-pointer items-center gap-3.5 px-6 text-left text-[15px] font-medium text-white hover:bg-white/10"
+        >
+          <HelpCircle size={22} strokeWidth={1.8} className="shrink-0" />
+          <span>Panduan admin</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            onRequestLogout();
+          }}
+          className={`flex h-14 w-full cursor-pointer items-center gap-3.5 px-6 text-left text-[15px] font-medium text-white transition-colors ${
+            logoutActive ? "bg-abata-orange" : "hover:bg-white/10"
+          }`}
+        >
+          <LogOut size={22} strokeWidth={1.8} className="shrink-0" />
+          <span>Keluar</span>
+        </button>
+      </nav>
     </div>
   );
 }
@@ -194,6 +123,8 @@ function LogoutConfirmModal({ onConfirm, onCancel }) {
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleConfirmLogout = () => {
@@ -204,74 +135,94 @@ export default function AdminLayout() {
 
   return (
     <div
-      style={{
-        display: "flex",
-        height: "100vh",
-        width: "100%",
-        overflow: "hidden",
-        backgroundColor: "#FFFFFF",
-        fontFamily: FONT,
-      }}
+      className="flex h-dvh w-full flex-col overflow-hidden bg-white md:flex-row"
+      style={{ fontFamily: FONT }}
     >
-      <aside
-        style={{
-          width: SIDEBAR_WIDTH, 
-          flexShrink: 0,
-          height: "100vh",
-          backgroundColor: BROWN,
-          display: "flex",
-          flexDirection: "column",
-          overflowY: "auto",
-        }}
+      {/* Topbar khusus ponsel */}
+      <div
+        className="flex items-center justify-between px-4 py-3 text-white md:hidden"
+        style={{ backgroundColor: BROWN }}
       >
-        <Brand />
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Buka menu admin"
+          className="rounded-lg p-1.5 hover:bg-white/10"
+        >
+          <Menu size={24} />
+        </button>
+        <span className="text-sm font-semibold">Admin Abata</span>
+        <button
+          type="button"
+          onClick={() => setShowHelp(true)}
+          aria-label="Buka panduan admin"
+          className="rounded-lg p-1.5 hover:bg-white/10"
+        >
+          <HelpCircle size={22} />
+        </button>
+      </div>
 
-        <nav style={{ display: "flex", flexDirection: "column", marginTop: "8px" }}>
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              style={({ isActive }) => itemStyle(isActive)}
-            >
-              <span style={iconBoxStyle}>
-                <Icon size={24} strokeWidth={1.8} /> 
-              </span>
-              <span>{label}</span>
-            </NavLink>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setShowLogoutConfirm(true)}
-            style={itemStyle(showLogoutConfirm)}
-          >
-            <span style={iconBoxStyle}>
-              <LogOut size={24} strokeWidth={1.8} /> 
-            </span>
-            <span>Keluar</span>
-          </button>
-        </nav>
+      {/* Sidebar desktop */}
+      <aside className="hidden h-full w-[260px] shrink-0 md:block lg:w-[280px]">
+        <SidebarContent
+          onOpenHelp={() => setShowHelp(true)}
+          onRequestLogout={() => setShowLogoutConfirm(true)}
+          logoutActive={showLogoutConfirm}
+        />
       </aside>
 
-      <main
-        style={{
-          flex: 1,
-          minWidth: 0,
-          height: "100vh",
-          overflowY: "auto",
-          backgroundColor: "#FFFFFF",
-        }}
-      >
+      {/* Drawer sidebar ponsel (Radix Dialog) */}
+      <Dialog open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="p-0" style={{ backgroundColor: BROWN }}>
+          <DialogTitle className="sr-only">Menu Navigasi Admin</DialogTitle>
+          <DialogDescription className="sr-only">
+            Pilih halaman pengelolaan pesanan, analitik, antrean AI, atau menu.
+          </DialogDescription>
+          <DialogClose
+            aria-label="Tutup menu admin"
+            className="absolute right-3 top-3 rounded-lg p-1.5 text-white hover:bg-white/10"
+          >
+            <X size={20} />
+          </DialogClose>
+          <SidebarContent
+            onNavigate={() => setMobileMenuOpen(false)}
+            onOpenHelp={() => setShowHelp(true)}
+            onRequestLogout={() => setShowLogoutConfirm(true)}
+            logoutActive={showLogoutConfirm}
+          />
+        </SheetContent>
+      </Dialog>
+
+      <main className="min-w-0 flex-1 overflow-y-auto bg-white">
         <Outlet />
       </main>
 
-      {showLogoutConfirm && (
-        <LogoutConfirmModal
-          onConfirm={handleConfirmLogout}
-          onCancel={() => setShowLogoutConfirm(false)}
-        />
-      )}
+      {/* Panduan admin */}
+      <HelpGuideDialog open={showHelp} onOpenChange={setShowHelp} role="admin" />
+
+      {/* Konfirmasi logout (Radix Dialog) */}
+      <Dialog open={showLogoutConfirm} onOpenChange={setShowLogoutConfirm}>
+        <DialogContent className="max-w-[340px] p-6 text-center">
+          <DialogTitle className="text-lg font-semibold text-abata-ink">
+            Anda yakin ingin keluar?
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-xs text-stone-500">
+            Sesi login admin akan diakhiri pada perangkat ini.
+          </DialogDescription>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={handleConfirmLogout}
+              className="flex-1 rounded-lg bg-abata-orange py-2.5 text-sm font-semibold text-white hover:bg-abata-orange-dark"
+            >
+              Ya
+            </button>
+            <DialogClose className="flex-1 rounded-lg border border-stone-300 bg-white py-2.5 text-sm font-semibold text-abata-ink hover:bg-stone-50">
+              Tidak
+            </DialogClose>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { buildLines, createOrderRecord } from '../utils/orderBuilder.js';
 import { parseId, buildHistory, orderTotal } from '../utils/mappers.js';
+import { expireOverdueOrders, isOrderOverdue } from '../utils/orderExpiry.js';
 import {
     ORDER_STATUS,
     PAYMENT_STATUS,
@@ -49,6 +50,8 @@ const toDetail = (o) => ({
     source: o.sumber,
     status: o.status,
     paymentStatus: isPaid(o) ? PAYMENT_STATUS.DIBAYAR : PAYMENT_STATUS.BELUM_DIBAYAR,
+    paymentProofStatus: o.pembayaran?.status ?? PAYMENT_STATUS.BELUM_DIBAYAR,
+    paymentNote: o.pembayaran?.catatanVerifikasi ?? null,
     paymentMethod: paymentLabel(o.pembayaran),
     paymentProof: o.pembayaran?.buktiUrl ?? null,
     paymentProofSentAt: o.pembayaran?.buktiDikirimAt?.toISOString() ?? null,
@@ -69,12 +72,17 @@ const toDetail = (o) => ({
 
 const findOrder = async (idParam) => {
     const id = parseId(idParam, 'Pesanan');
-    const order = await prisma.pesanan.findFirst({ where: { id, deletedAt: null }, include });
+    let order = await prisma.pesanan.findFirst({ where: { id, deletedAt: null }, include });
     if (!order) throw new AppError(404, 'Pesanan tidak ditemukan.');
+    if (isOrderOverdue(order)) {
+        await expireOverdueOrders([order.id]);
+        order = await prisma.pesanan.findFirst({ where: { id, deletedAt: null }, include });
+    }
     return order;
 };
 
 export const listOrders = async (req, res) => {
+    await expireOverdueOrders();
     const orders = await prisma.pesanan.findMany({
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
@@ -136,8 +144,8 @@ export const updateStatus = async (req, res) => {
     const order = await findOrder(req.params.id);
     const { status } = req.validated;
 
-    if (order.sumber === ORDER_SOURCE.OFFLINE) {
-        throw new AppError(400, 'Pesanan offline tidak punya update status.');
+    if (order.sumber === ORDER_SOURCE.OFFLINE && status !== ORDER_STATUS.DIBATALKAN) {
+        throw new AppError(400, 'Pesanan offline hanya dapat dibatalkan.');
     }
 
     const problem = checkStatusChange(forRules(order), status);

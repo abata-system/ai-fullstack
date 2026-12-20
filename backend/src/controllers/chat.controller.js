@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { callAiChat } from '../lib/aiClient.js';
 
 const rupiah = (n) => `Rp${n.toLocaleString('id-ID')}`;
 
@@ -12,15 +13,15 @@ function fallbackReply(message, menus) {
     );
     if (exact.length > 0) {
         return exact
-        .map((m) => `${m.name}: ${rupiah(m.price)}${m.isAvailable ? '' : ' (sedang habis)'}`)
-        .join('\n');
+            .map((m) => `${m.name}: ${rupiah(m.price)}${m.isAvailable ? '' : ' (sedang habis)'}`)
+            .join('\n');
     }
 
     if (/(menu|daftar|harga|jual|ada apa)/.test(q)) {
         const groups = new Map();
         menus.filter((m) => m.isAvailable).forEach((m) => {
-        if (!groups.has(m.category)) groups.set(m.category, []);
-        groups.get(m.category).push(`${m.name} (${rupiah(m.price)})`);
+            if (!groups.has(m.category)) groups.set(m.category, []);
+            groups.get(m.category).push(`${m.name} (${rupiah(m.price)})`);
         });
         if (groups.size === 0) return 'Maaf, saat ini belum ada menu yang tersedia.';
         return [...groups].map(([cat, list]) => `${cat}:\n- ${list.join('\n- ')}`).join('\n\n');
@@ -42,55 +43,13 @@ function fallbackReply(message, menus) {
         return 'Abata Saudi Fried Chicken Surabaya: Jl. Medokan Asri Barat IV, Kec. Rungkut.';
     }
 
-    return 'Maaf, aku belum bisa menjawab itu. Kamu bisa bertanya tentang menu, harga, cara pembayaran, pengiriman, atau cara melacak pesanan.';
-}
-
-async function buatBalasan(message, menu) {
-    if (process.env.AI_SERVICE_URL) {
-        try {
-            const response = await fetch(process.env.AI_SERVICE_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-api-key': process.env.AI_SERVICE_KEY || '',
-                },
-                body: JSON.stringify({ message, menu }),
-                signal: AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS) || 8000),
-            });
-            if (response.ok) {
-                const body = await response.json();
-                if (typeof body.reply === 'string' && body.reply.trim()) {
-                    return body.reply;
-                }
-            }
-            console.error('Layanan AI membalas status', response.status);
-        } catch (err) {
-            console.error('Layanan AI gagal:', err.message);
-        }
-    }
-    return fallbackReply(message, menu);
+    return 'Maaf Kak, asisten AI sedang tidak tersedia untuk menjawab pertanyaan ini. Pertanyaan Kakak akan dibantu langsung oleh admin kami.';
 }
 
 export const chat = async (req, res) => {
     const { message, sessionId, conversationId } = req.validated;
 
-    // 1. Pakai percakapan yang ada, atau buat baru
-    let percakapan = conversationId
-        ? await prisma.percakapanChat.findFirst({ where: { id: conversationId, sessionId } })
-        : null;
-
-    if (!percakapan) {
-        percakapan = await prisma.percakapanChat.create({
-            data: { sessionId, judul: message.slice(0, 50) },
-        });
-    }
-
-    // 2. Simpan pesan user
-    await prisma.pesanChat.create({
-        data: { percakapanId: percakapan.id, peran: 'user', isi: message },
-    });
-
-    // 3. Ambil menu (kode lama kamu)
+    // 1. Ambil menu terbaru dari database
     const rows = await prisma.menu.findMany({
         where: { aktif: true },
         include: { kategori: true },
@@ -105,19 +64,70 @@ export const chat = async (req, res) => {
         isAvailable: m.tersedia,
     }));
 
-    // 4. Dapatkan balasan (layanan AI, atau fallback)
-    const reply = await buatBalasan(message, menu);
-
-    // 5. Simpan balasan
-    await prisma.pesanChat.create({
-        data: { percakapanId: percakapan.id, peran: 'assistant', isi: reply },
+    // 2. Panggil layanan AI terlebih dahulu (error 429/422 diteruskan tanpa membuat percakapan kosong)
+    const aiResult = await callAiChat({
+        question: message,
+        sessionId,
+        menuRows: rows,
     });
 
-    res.json({ data: { reply, conversationId: percakapan.id } });
+    // 3. Pakai percakapan yang ada, atau buat baru
+    let percakapan = conversationId
+        ? await prisma.percakapanChat.findFirst({ where: { id: conversationId, sessionId } })
+        : null;
+
+    if (!percakapan) {
+        percakapan = await prisma.percakapanChat.create({
+            data: { sessionId, judul: message.slice(0, 50) },
+        });
+    }
+
+    // 4. Simpan pesan user
+    await prisma.pesanChat.create({
+        data: { percakapanId: percakapan.id, peran: 'user', isi: message },
+    });
+
+    // 5. Gunakan respons AI atau fallback lokal bila layanan AI tidak terjangkau
+    const result = aiResult ?? {
+        reply: fallbackReply(message, menu),
+        status: 'fallback',
+        route: 'fallback_admin',
+        intent: null,
+        forwardToOwner: true,
+        fallbackReason: 'AI_SERVICE_UNAVAILABLE',
+        sources: [],
+        warnings: ['ai_service_unavailable'],
+        requestId: null,
+        latencyMs: null,
+        fromAiService: false,
+    };
+
+    // 6. Simpan balasan asisten
+    await prisma.pesanChat.create({
+        data: { percakapanId: percakapan.id, peran: 'assistant', isi: result.reply },
+    });
+
+    res.json({
+        data: {
+            reply: result.reply,
+            conversationId: percakapan.id,
+            status: result.status,
+            route: result.route,
+            intent: result.intent,
+            forwardToOwner: result.forwardToOwner,
+            fallbackReason: result.fallbackReason,
+            sources: result.sources,
+            warnings: result.warnings,
+            fromAiService: result.fromAiService,
+        },
+    });
 };
 
 export const getRiwayat = async (req, res) => {
-    const sessionId = String(req.query.sessionId || '');
+    const sessionId = String(req.query.sessionId || '').trim();
+    if (!sessionId) {
+        return res.json({ data: [] });
+    }
     const pesan = await prisma.pesanChat.findMany({
         where: {
             percakapanId: req.params.conversationId,

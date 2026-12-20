@@ -26,17 +26,31 @@ export async function sendChat(message) {
   if (data.conversationId) {
     localStorage.setItem(CONVERSATION_KEY, data.conversationId);
   }
-  return data.reply;
+  return {
+    reply: data.reply,
+    status: data.status || "answered",
+    forwardToOwner: Boolean(data.forwardToOwner),
+    fallbackReason: data.fallbackReason || null,
+    intent: data.intent || null,
+    fromAiService: Boolean(data.fromAiService),
+  };
 }
 
 export async function loadChatHistory() {
   const id = localStorage.getItem(CONVERSATION_KEY);
   if (!id) return [];
   try {
-    return await api.get(
+    const rows = await api.get(
       `/chat/${id}?sessionId=${encodeURIComponent(getSessionId())}`,
       { auth: false }
     );
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((r) => r && (typeof r.content === "string" || typeof r.text === "string"))
+      .map((r) => ({
+        from: r.role === "user" || r.from === "user" ? "user" : "ai",
+        text: r.content ?? r.text,
+      }));
   } catch {
     return [];
   }

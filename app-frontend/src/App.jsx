@@ -16,6 +16,7 @@ import AnalyticsPage from "./pages/admin/AnalyticsPage";
 import OrderDetailPage from "./pages/admin/OrderDetailPage";
 import OfflineOrderPage from "./pages/admin/OfflineOrderPage";
 import MenuManagementPage from "./pages/admin/MenuManagementPage";
+import AiQueuePage from "./pages/admin/AiQueuePage";
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -58,8 +59,9 @@ function App() {
           <Route index element={<Navigate to="orders" replace />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/offline" element={<OfflineOrderPage />} />
-          <Route path="orders/:code" element={<OrderDetailPage />} />
+          <Route path="orders/:id" element={<OrderDetailPage />} />
           <Route path="analitik" element={<AnalyticsPage />} />
+          <Route path="ai" element={<AiQueuePage />} />
           <Route path="menu" element={<MenuManagementPage />} />
         </Route>
       </Routes>

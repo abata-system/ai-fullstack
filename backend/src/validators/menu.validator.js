@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const HTTP_URL = /^https?:\/\/.+/i;
 
 const fields = {
     name: z.string().trim().min(1, 'Nama menu wajib diisi.').max(60, 'Nama menu maksimal 60 karakter.'),
@@ -15,7 +16,7 @@ const fields = {
         .string()
         .max(400000, 'Ukuran foto terlalu besar.')
         .refine(
-        (v) => v === '' || v.startsWith('/images/') || DATA_URL.test(v),
+        (v) => v === '' || v.startsWith('/images/') || v.startsWith('/uploads/') || HTTP_URL.test(v) || DATA_URL.test(v),
         'Format gambar tidak valid.'
         ),
     isAvailable: z.boolean(),
@@ -32,7 +33,7 @@ export const createMenuSchema = z.object({
 export const updateMenuSchema = z.object(fields).partial();
 
 export const chatSchema = z.object({
-  message: z.string().min(1),
-  sessionId: z.string().min(1),
+  message: z.string().trim().min(1, 'Pertanyaan tidak boleh kosong.').max(500, 'Pertanyaan maksimal 500 karakter.'),
+  sessionId: z.string().trim().min(1, 'sessionId wajib diisi.').max(64).regex(/^[A-Za-z0-9_\-:.]+$/, 'sessionId tidak valid.'),
   conversationId: z.string().nullish(),
 });

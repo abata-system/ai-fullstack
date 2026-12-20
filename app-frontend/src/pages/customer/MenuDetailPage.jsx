@@ -84,12 +84,18 @@ const MenuDetailPage = () => {
                         <ArrowLeft className="h-7 w-7 md:h-9 md:w-9 lg:h-10 lg:w-10" />
                     </button>
 
-                    <img
-                        src={menu.image}
-                        alt={menu.name}
-                        className="mx-auto rounded-2xl object-contain"
-                        style={{ width: '100%', maxWidth: '320px' }}
-                    />
+                    {menu.image ? (
+                        <img
+                            src={menu.image}
+                            alt={menu.name}
+                            className="mx-auto rounded-2xl object-contain"
+                            style={{ width: '100%', maxWidth: '320px' }}
+                        />
+                    ) : (
+                        <div className="mx-auto flex aspect-4/3 w-full max-w-[320px] items-center justify-center rounded-2xl bg-white/20 text-sm font-medium text-white">
+                            Foto belum tersedia
+                        </div>
+                    )}
                 </section>
 
                 <section className="px-6 py-4">
@@ -99,14 +105,15 @@ const MenuDetailPage = () => {
                     </p>
 
                     <p className="mt-3 text-sm text-[#3D251C]">
-                        {menu.description || 'Belum ada deskripsi untuk menu ini, soalnya backend masih proses'}
+                        {menu.description || 'Menu pilihan Abata Saudi Fried Chicken.'}
                     </p>
 
                     <div className="mt-5 flex items-center justify-center gap-3">
                         <button
                             onClick={() => setQty((q) => Math.max(1, q - 1))}
+                            disabled={qty <= 1}
                             aria-label="Kurangi"
-                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F1D9C0] text-[#3D251C]"
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F1D9C0] text-[#3D251C] disabled:opacity-40"
                         >
                             <Minus size={20} />
                         </button>
@@ -116,9 +123,10 @@ const MenuDetailPage = () => {
                         </span>
 
                         <button
-                            onClick={() => setQty((q) => q + 1)}
+                            onClick={() => setQty((q) => Math.min(99, q + 1))}
+                            disabled={qty >= 99}
                             aria-label="Tambah"
-                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F1D9C0] text-[#3D251C]"
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F1D9C0] text-[#3D251C] disabled:opacity-40"
                         >
                             <Plus size={20} />
                         </button>

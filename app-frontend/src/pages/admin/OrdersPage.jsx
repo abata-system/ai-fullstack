@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
 import OrderTable from "@/components/admin-orders/OrderTable.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/Dialog.jsx";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs.jsx";
 import { getOrders, deleteOrders } from "@/services/adminApi";
 import { ORDER_SOURCE, ORDER_TABS, canDeleteOrder } from "@/utils/constants.js";
 
@@ -143,26 +145,15 @@ export default function OrdersPage() {
       </header>
 
       <section className="w-full px-5 pb-8 pt-5">
-        <div role="tablist" className="flex justify-between gap-2 px-1">
-          {ORDER_TABS.map(({ key, label }) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(key)}
-                className={`border-b-2 pb-1 text-xs font-semibold ${
-                  active
-                    ? "border-abata-orange text-abata-orange"
-                    : "border-transparent text-abata-ink"
-                }`}
-              >
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="px-1">
+            {ORDER_TABS.map(({ key, label }) => (
+              <TabsTrigger key={key} value={key}>
                 {label} ({counts[key]})
-              </button>
-            );
-          })}
-        </div>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         <label className="mt-4 flex items-center gap-3 rounded-full border border-gray-700 px-4 py-2 focus-within:border-abata-orange">
           <Search size={22} strokeWidth={1.8} className="shrink-0 text-gray-600" />
@@ -182,7 +173,7 @@ export default function OrdersPage() {
         )}
         {selectMode && (
           <p className="mt-4 text-center text-xs text-gray-500">
-            Pilih pesanan yang ingin dihapus (online: selesai atau dibatalkan, offline: semua)
+            Pilih pesanan yang ingin dihapus (online: selesai, dibatalkan, atau kedaluwarsa; offline: semua)
           </p>
         )}
 
@@ -219,45 +210,45 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* Konfirmasi hapus */}
-      {confirmOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 px-5"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5">
-            <h2 className="text-base font-semibold">Hapus pesanan?</h2>
-            <p className="mt-2 text-sm text-gray-600">
-              {selectedIds.length} pesanan akan dihapus dari daftar.
-            </p>
-            {deleteError && (
-              <p className="mt-2 text-sm text-red-600">{deleteError}</p>
-            )}
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  setDeleteError("");
-                }}
-                disabled={deleting}
-                className="flex-1 rounded-full border border-gray-400 py-2 text-sm font-semibold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex-1 rounded-full bg-red-600 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {deleting ? "Menghapus..." : "Ya, hapus"}
-              </button>
-            </div>
+      {/* Konfirmasi hapus (Radix Dialog) */}
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!deleting) {
+            setConfirmOpen(open);
+            if (!open) setDeleteError("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogTitle className="text-base font-semibold">Hapus pesanan?</DialogTitle>
+          <DialogDescription className="mt-2 text-sm text-gray-600">
+            {selectedIds.length} pesanan akan dihapus dari daftar.
+          </DialogDescription>
+          {deleteError && <p className="mt-2 text-sm text-red-600">{deleteError}</p>}
+          <div className="mt-5 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmOpen(false);
+                setDeleteError("");
+              }}
+              disabled={deleting}
+              className="flex-1 rounded-full border border-gray-400 py-2 text-sm font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex-1 rounded-full bg-red-600 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {deleting ? "Menghapus..." : "Ya, hapus"}
+            </button>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

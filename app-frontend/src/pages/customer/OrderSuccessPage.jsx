@@ -7,6 +7,7 @@ import { formatRupiah } from '../../utils/format';
 import { QRIS_PROVIDERS } from '../../utils/constants';
 
 const MAX_SIZE = 2 * 1024 * 1024; // 2 MB
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const formatCountdown = (ms) => {
     const s = Math.max(0, Math.floor(ms / 1000));
     const m = String(Math.floor(s / 60)).padStart(2, '0');
@@ -15,7 +16,7 @@ const formatCountdown = (ms) => {
 };
 
 const OrderSuccessPage = () => {
-    const { id: code } = useParams();
+    const { code } = useParams();
     const [order, setOrder] = useState(null);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
@@ -69,6 +70,7 @@ const OrderSuccessPage = () => {
 
     const handleFileChange = (e) => {
         const picked = e.target.files?.[0];
+        e.target.value = '';
         setUploadMsg({ type: '', text: '' });
         if (!picked) return;
         if (!ALLOWED_TYPES.includes(picked.type)) {
@@ -205,7 +207,9 @@ const OrderSuccessPage = () => {
                     Scan QRIS menggunakan <strong>{paymentDetail.replace('QRIS ', '').replace(/[()]/g, '')}</strong>, lalu ketik nominal sesuai total di atas.
                 </p>
                 <p className="rounded-xl bg-[#FBCFA8] p-4">
-                    Setelah membayar, tunggu admin mengonfirmasi pembayaranmu.
+                    {order.paymentStatus === 'menunggu_verifikasi'
+                        ? 'Bukti pembayaran sudah terkirim. Tunggu admin mengonfirmasi pembayaranmu.'
+                        : 'Setelah membayar, unggah bukti lalu tunggu admin mengonfirmasi pembayaranmu.'}
                 </p>
                 <div className="space-y-3 rounded-xl bg-white p-4 text-left">
                     <p className="font-bold">Upload Bukti Pembayaran</p>

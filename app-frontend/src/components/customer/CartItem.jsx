@@ -13,11 +13,17 @@ const CartItem = ({ item, selectMode, selected, onSelect, onPlus, onMinus }) => 
             />
         )}
 
-        <img
-            src={item.image}
-            alt={item.name}
-            className="h-20 w-24 shrink-0 rounded-lg object-contain md:h-28 md:w-36 lg:h-36 lg:w-48"
-        />
+        {item.image ? (
+            <img
+                src={item.image}
+                alt={item.name}
+                className="h-20 w-24 shrink-0 rounded-lg object-contain md:h-28 md:w-36 lg:h-36 lg:w-48"
+            />
+        ) : (
+            <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-xs text-gray-400 md:h-28 md:w-36 lg:h-36 lg:w-48">
+                Tanpa foto
+            </div>
+        )}
 
         <div className="min-w-0 flex-1">
             <p className="font-semibold text-black md:text-xl lg:text-2xl">{item.name}</p>
@@ -39,7 +45,7 @@ const CartItem = ({ item, selectMode, selected, onSelect, onPlus, onMinus }) => 
                 <span className="min-w-8 bg-white py-1 text-center text-sm font-semibold md:min-w-12 md:py-2 md:text-lg lg:min-w-14 lg:py-2.5 lg:text-xl">
                     {item.qty}
                 </span>
-                <button onClick={onPlus} aria-label="Tambah" className="p-1.5 md:p-2.5 lg:p-3">
+                <button onClick={onPlus} disabled={item.qty >= 99} aria-label="Tambah" className="p-1.5 disabled:opacity-40 md:p-2.5 lg:p-3">
                     <Plus className="h-4 w-4 md:h-5 md:w-5 lg:h-6 lg:w-6" />
                 </button>
             </div>

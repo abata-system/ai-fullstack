@@ -18,13 +18,14 @@ export const CartProvider = ({ children }) => {
 
     const addItem = (menu, qty = 1) =>
         setItems((prev) => {
+            if (menu.isAvailable === false) return prev;
             const found = prev.find((i) => i.id === menu.id);
             if (found) {
                 return prev.map((i) =>
-                    i.id === menu.id ? { ...i, qty: i.qty + qty } : i
+                    i.id === menu.id ? { ...i, qty: Math.min(99, i.qty + qty) } : i
                 );
             }
-            return [...prev, { ...menu, qty }];
+            return [...prev, { ...menu, qty: Math.min(99, Math.max(1, qty)) }];
         });
 
     const decreaseItem = (id) =>

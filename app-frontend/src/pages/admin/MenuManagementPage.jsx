@@ -4,6 +4,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import MenuTable from "@/components/admin-menu/MenuTable.jsx";
 import MenuForm from "@/components/admin-menu/MenuForm.jsx";
 import Spinner from "@/components/ui/Spinner.jsx";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/Dialog.jsx";
 import {
   getAdminMenus,
   createMenu,
@@ -175,44 +176,46 @@ export default function MenuManagementPage() {
         )}
       </div>
 
-      {/* Konfirmasi hapus */}
-      {toDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 px-5"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5">
-            <h2 className="text-base font-semibold">Hapus menu?</h2>
-            <p className="mt-2 text-sm text-gray-600">
-              "{toDelete.name}" akan dihapus dari daftar menu. Kalau menu ini pernah dipesan,
-              menu hanya dinonaktifkan supaya riwayat pesanan tetap utuh.
-            </p>
-            {deleteError && <p className="mt-2 text-sm text-red-600">{deleteError}</p>}
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setToDelete(null);
-                  setDeleteError("");
-                }}
-                disabled={deleting}
-                className="flex-1 rounded-full border border-gray-400 py-2 text-sm font-semibold"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex-1 rounded-full bg-red-600 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {deleting ? "Menghapus..." : "Ya, hapus"}
-              </button>
-            </div>
+      {/* Konfirmasi hapus (Radix Dialog) */}
+      <Dialog
+        open={Boolean(toDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setToDelete(null);
+            setDeleteError("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogTitle className="text-base font-semibold">Hapus menu?</DialogTitle>
+          <DialogDescription className="mt-2 text-sm text-gray-600">
+            &quot;{toDelete?.name}&quot; akan dihapus dari daftar menu. Kalau menu ini pernah dipesan,
+            menu hanya dinonaktifkan supaya riwayat pesanan tetap utuh.
+          </DialogDescription>
+          {deleteError && <p className="mt-2 text-sm text-red-600">{deleteError}</p>}
+          <div className="mt-5 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setToDelete(null);
+                setDeleteError("");
+              }}
+              disabled={deleting}
+              className="flex-1 rounded-full border border-gray-400 py-2 text-sm font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="flex-1 rounded-full bg-red-600 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {deleting ? "Menghapus..." : "Ya, hapus"}
+            </button>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

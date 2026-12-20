@@ -212,6 +212,11 @@ export default function OrderDetailPage() {
                 <p className="mt-1">{order.paymentMethod ?? "-"}</p>
 
                 <p className="mt-3 font-semibold">Bukti pembayaran</p>
+                {order.paymentProofStatus === "menunggu_verifikasi" && (
+                  <p className="mt-1 inline-block rounded-full bg-abata-cream px-3 py-1 text-xs font-semibold text-abata-brown">
+                    Menunggu verifikasi admin
+                  </p>
+                )}
                 {order.paymentProof ? (
                   <>
                     <img

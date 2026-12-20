@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { menuSchema } from "@/schemas/menuSchema.js";
 import { formatRupiah } from "@/utils/format.js";
+import { Switch } from "@/components/ui/Switch.jsx";
 
 const ORANGE = "#F47B20";
 const MAX_FILE_MB = 5;
@@ -206,22 +207,11 @@ export default function MenuForm({
             {available ? "Tampil dan bisa dipesan" : "Ditandai habis di katalog"}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={available}
+        <Switch
+          checked={available}
+          onCheckedChange={setAvailable}
           aria-label="Menu tersedia"
-          onClick={() => setAvailable((v) => !v)}
-          className={`relative h-7 w-12 rounded-full transition-colors ${
-            available ? "bg-green-500" : "bg-gray-300"
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${
-              available ? "left-5.5" : "left-0.5"
-            }`}
-          />
-        </button>
+        />
       </div>
 
       {error && <p className="mt-6 text-center text-sm text-red-600">{error}</p>}

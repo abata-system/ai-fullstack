@@ -3,7 +3,7 @@ import { AppError } from '../middlewares/errorHandler.js';
 import { uploadImage } from '../lib/cloudinary.js';
 import { buildLines, createOrderRecord } from '../utils/orderBuilder.js';
 import { buildHistory, orderTotal } from '../utils/mappers.js';
-import { expiresAtOf } from '../utils/orderExpiry.js';
+import { expiresAtOf, expireOverdueOrders, isOrderOverdue } from '../utils/orderExpiry.js';
 
 export const createOrder = async (req, res) => {
     const { items, ...form } = req.validated;
@@ -33,11 +33,19 @@ export const createOrder = async (req, res) => {
 
 export const trackOrder = async (req, res) => {
     const code = req.params.code.trim().toUpperCase();
-    const order = await prisma.pesanan.findUnique({
+    let order = await prisma.pesanan.findUnique({
         where: { kode: code },
         include: { item: true, pembayaran: true, riwayat: true },
     });
-    if (!order) throw new AppError(404, 'Kode pesanan tidak ditemukan.');
+    if (!order || order.deletedAt) throw new AppError(404, 'Kode pesanan tidak ditemukan.');
+
+    if (isOrderOverdue(order)) {
+        await expireOverdueOrders([order.id]);
+        order = await prisma.pesanan.findUnique({
+            where: { kode: code },
+            include: { item: true, pembayaran: true, riwayat: true },
+        });
+    }
 
     res.json({
         data: {
@@ -73,18 +81,14 @@ export const uploadProof = async (req, res) => {
     if (!order || order.deletedAt || !order.pembayaran) throw new AppError(404, 'Pesanan tidak ditemukan.');
     if (order.status === 'dibatalkan') throw new AppError(409, 'Pesanan sudah dibatalkan.');
     if (order.status === 'kedaluwarsa') throw new AppError(409, 'Pesanan sudah kedaluwarsa. Silakan buat pesanan baru.');
-    if (order.status === 'kedaluwarsa') throw new AppError(409, 'Pesanan sudah kedaluwarsa. Silakan buat pesanan baru.');
-    if (
-        order.pembayaran.status === 'belum_dibayar' &&
-        !order.pembayaran.buktiDikirimAt &&
-        Date.now() > expiresAtOf(order.createdAt).getTime()
-    ) {
+    if (isOrderOverdue(order)) {
+        await expireOverdueOrders([order.id]);
         throw new AppError(409, 'Waktu pembayaran sudah habis. Silakan buat pesanan baru.');
     }
     if (order.pembayaran.status === 'dibayar') throw new AppError(409, 'Pesanan sudah dibayar.');
     if (!req.file) throw new AppError(400, 'Bukti pembayaran wajib diunggah.');
 
-    const buktiUrl = await uploadImage(req.file.buffer);
+    const buktiUrl = await uploadImage(req.file.buffer, 'bukti-bayar', req.file.mimetype);
 
     await prisma.pembayaran.update({
         where: { pesananId: order.id },

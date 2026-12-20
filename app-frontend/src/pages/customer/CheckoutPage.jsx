@@ -39,8 +39,8 @@ const CheckoutPage = () => {
             });
             clearCart();
             navigate(`/order/${order.orderCode}`, { replace: true });
-        } catch {
-            setError('Pesanan gagal dikirim. Silakan coba lagi.');
+        } catch (err) {
+            setError(err.message || 'Pesanan gagal dikirim. Silakan coba lagi.');
         }
     };
 

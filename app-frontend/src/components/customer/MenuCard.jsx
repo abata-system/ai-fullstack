@@ -7,12 +7,18 @@ const MenuCard = ({ menu }) => {
             to={`/menu/${menu.id}`}
             className="block h-full overflow-hidden rounded-xl bg-white shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-lg"
         >
-            <div className="relative aspect-4/3 overflow-hidden">
-                <img
-                    src={menu.image}
-                    alt={menu.name}
-                    className="h-full w-full object-cover"
-                />
+            <div className="relative aspect-4/3 overflow-hidden bg-orange-50">
+                {menu.image ? (
+                    <img
+                        src={menu.image}
+                        alt={menu.name}
+                        className="h-full w-full object-cover"
+                    />
+                ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
+                        Tanpa foto
+                    </div>
+                )}
 
                 {!menu.isAvailable && (
                     <span className="absolute right-2 top-2 rounded-full bg-red-500 px-2 py-1 text-xs font-medium text-white">

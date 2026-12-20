@@ -2,8 +2,20 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { toMenuDto, parseId } from '../utils/mappers.js';
 import { saveMenuImage } from '../lib/cloudinary.js';
+import { syncAiKnowledge } from '../lib/aiClient.js';
 
 const include = { kategori: true };
+
+const triggerAiSync = () => {
+    prisma.menu
+        .findMany({
+            where: { aktif: true },
+            include,
+            orderBy: [{ kategori: { urutan: 'asc' } }, { id: 'asc' }],
+        })
+        .then((rows) => syncAiKnowledge(rows))
+        .catch(() => {});
+};
 
 const kategoriId = async (nama) => {
     const existing = await prisma.kategori.findUnique({ where: { nama } });
@@ -43,6 +55,7 @@ export const createMenu = async (req, res) => {
         include,
     });
     res.status(201).json({ data: toMenuDto(menu) });
+    triggerAiSync();
 };
 
 export const updateMenu = async (req, res) => {
@@ -63,6 +76,7 @@ export const updateMenu = async (req, res) => {
         include,
     });
     res.json({ data: toMenuDto(menu) });
+    triggerAiSync();
 };
 
 export const deleteMenu = async (req, res) => {
@@ -72,9 +86,12 @@ export const deleteMenu = async (req, res) => {
     const pernahDipesan = (await prisma.itemPesanan.count({ where: { menuId: id } })) > 0;
     if (pernahDipesan) {
         await prisma.menu.update({ where: { id }, data: { tersedia: false } });
-        return res.json({ data: { deactivated: true } });
+        res.json({ data: { deactivated: true } });
+        triggerAiSync();
+        return;
     }
 
     await prisma.menu.delete({ where: { id } });
     res.json({ data: { deactivated: false } });
+    triggerAiSync();
 };

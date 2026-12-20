@@ -1,384 +1,174 @@
-# Order App – Frontend
+# Order App — Frontend (`app-frontend`)
 
-**Order App** Order App merupakan project Capstone dengan judul usecase "Digitalisasi Pemesanan dan Pengelolaan Pesanan untuk Meningkatkan Efisiensi Operasional UMKM Abata Saudi Fried Chicken."
+Antarmuka web pelanggan dan dashboard admin untuk **Abata Saudi Fried Chicken Surabaya** (Capstone Asah 2026 — Tim A26-CS162). Aplikasi terhubung ke Backend Express melalui REST API `/api/v1` menggunakan **Axios**.
 
-Project ini dikembangkan untuk mendukung proses digitalisasi operasional UMKM Abata Saudi Fried Chicken Surabaya, khususnya dalam proses pemesanan dan pengelolaan pesanan. Aplikasi ini bertujuan mempermudah pelanggan dalam melihat menu dan melakukan pemesanan, sekaligus membantu admin dalam mengelola menu serta memantau dan memproses pesanan secara lebih terstruktur.
-
-Melalui penerapan sistem ini, diharapkan proses pemesanan menjadi lebih praktis, pengelolaan pesanan lebih terorganisasi, serta efisiensi operasional UMKM dapat meningkat.
-
-Dokumentasi ini menjelaskan teknologi yang digunakan, persyaratan instalasi, konfigurasi, serta langkah-langkah untuk menjalankan frontend Order App di lingkungan lokal.
-
-> **Project Status:** Frontend Development  
-> **Backend:** Belum dikembangkan (frontend menggunakan data simulasi selama tahap pengembangan).
+> Lihat gambaran keseluruhan proyek, arsitektur, dan checklist lengkap Full-Stack pada [README.md root](../README.md).
 
 ---
 
-## 1. Tech Stack
+## 1. Teknologi yang Digunakan
 
-Frontend Order App dikembangkan menggunakan teknologi berikut:
-
-| Teknologi | Kegunaan |
-|---|---|
-| React 19 | Membangun antarmuka pengguna |
-| Vite 8 | Development server dan build tool |
-| Tailwind CSS 4 | Styling dan desain antarmuka |
-| React Router DOM 7 | Navigasi antarhalaman |
-| React Hook Form | Mengelola form |
-| Zod | Validasi data |
-| @hookform/resolvers | Integrasi validasi form dengan Zod |
-| Lucide React | Library ikon (jika digunakan, perlu ditambahkan sebagai dependency) |
-
----
-
-## 2. Prerequisites
-
-Sebelum menjalankan aplikasi, pastikan perangkat sudah memiliki software berikut:
-
-### A. Node.js
-
-Node.js digunakan untuk menjalankan environment JavaScript dan mengelola dependencies frontend.
-
-Persyaratan versi:
-- Node.js minimal 20.19+ atau 22.12+.
-- npm sudah tersedia bersama instalasi Node.js.
-
-Download Node.js melalui:
-https://nodejs.org/
-
-Periksa instalasi:
-
-```bash
-node -v
-npm -v
-```
-
-### B. Git
-
-Git digunakan untuk mengambil source code dari repository GitHub.
-
-Download:
-https://git-scm.com/
-
-Periksa instalasi:
-
-```bash
-git --version
-```
-
-### C. Code Editor
-
-Visual Studio Code direkomendasikan untuk membuka dan mengelola source code.
-
-Download:
-https://code.visualstudio.com/
+| Teknologi | Versi / Jenis | Kegunaan |
+|---|---|---|
+| **React** | 19 | Library antarmuka pengguna berbasis komponen |
+| **Vite** | 8 | Development server dan module bundler production build |
+| **Tailwind CSS** | 4 (`@tailwindcss/vite`) | CSS framework & token desain brand Abata (`@theme`) |
+| **Radix UI** | `react-dialog`, `react-switch`, `react-tabs` | Komponen UI modern & aksesibel (modal, drawer mobile, sakelar ketersediaan, tab) |
+| **Axios** | 1.x | HTTP client terpusat (`interceptor` JWT, timeout 30 detik, normalisasi error) |
+| **React Router DOM** | 7 | Routing halaman pelanggan, admin, dan proteksi rute |
+| **React Hook Form** | 7 | Pengelolaan state dan submit form |
+| **Zod** + `@hookform/resolvers` | 4 | Validasi skema form checkout, login, pesanan offline, dan menu |
+| **Lucide React** | 1.x | Ikon UI konsisten |
+| **Context API** | Bawaan React | Global state keranjang (`CartContext`) dan sesi login admin (`AuthContext`) |
 
 ---
 
-## 3. Clone Repository
+## 2. Prasyarat
 
-Clone repository Order App dari GitHub Organization:
+- **Node.js** minimal `20.19+` atau `22.12+` (npm sudah termasuk)
+- **Git**
+- **Backend Express** berjalan di lokal (lihat [../backend/README.md](../backend/README.md)) agar katalog menu, pesanan, analitik, dan chat AI dapat digunakan secara penuh.
 
+---
+
+## 3. Setup dari Awal hingga Akhir di Lokal
+
+### Langkah 1 — Clone repository & masuk ke folder frontend
 ```bash
 git clone https://github.com/abata-system/ai-fullstack.git
+cd ai-fullstack/app-frontend
 ```
 
-Masuk ke folder repository:
-
-```bash
-cd ai-fullstack
-```
-
-Masuk ke folder frontend:
-
-```bash
-cd app-frontend
-```
-
----
-
-## 4. Install Dependencies
-
-Pastikan terminal berada di dalam folder `app-frontend`.
-
-Jalankan perintah berikut:
-
+### Langkah 2 — Install dependencies
 ```bash
 npm ci
 ```
+*(Gunakan `npm install` jika `npm ci` terkendala.)*
 
-Perintah tersebut akan menginstal seluruh dependencies berdasarkan konfigurasi `package-lock.json`.
-
-Jika `npm ci` tidak dapat digunakan karena masalah pada lock file, gunakan:
-
-```bash
-npm install
-```
-
-Dependencies utama yang digunakan sudah tercatat di dalam `package.json`, sehingga tidak perlu menginstal package satu per satu.
-
----
-
-## 5. Environment Configuration
-
-Saat ini, frontend Order App masih dikembangkan secara terpisah dari backend.
-
-Untuk mendukung pengembangan dan pengujian antarmuka tanpa backend, aplikasi menggunakan konfigurasi data simulasi.
-
-Buat file `.env` di dalam folder `app-frontend` jika belum tersedia.
-
-Isi file dengan konfigurasi berikut:
+### Langkah 3 — Konfigurasi environment (`.env`)
+Buat file `.env` di dalam folder `app-frontend/`:
 
 ```env
-VITE_USE_MOCK=true
+VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
-**Keterangan:**
+> **Catatan keamanan:** Jangan pernah menaruh API key LLM, password admin, `JWT_SECRET`, atau `DATABASE_URL` di `.env` frontend karena seluruh variabel `VITE_*` ikut terbaca di browser.
 
-- `VITE_USE_MOCK=true` digunakan untuk mengaktifkan mekanisme mock pada frontend.
-- Konfigurasi ini memungkinkan frontend dikembangkan dan diuji tanpa koneksi ke backend.
-- Pengaturan ini bersifat sementara selama backend belum dikembangkan.
-- Setelah backend selesai dibuat, konfigurasi akan disesuaikan dengan integrasi API.
-
-**Catatan:** Jangan memasukkan API key, password, token, atau informasi rahasia ke dalam repository publik.
-
----
-
-## 6. Running the Application
-
-Frontend Order App dapat dijalankan secara mandiri tanpa menjalankan backend.
-
-Pastikan dependencies sudah terinstal dan file `.env` sudah tersedia.
-
-### Langkah 1 – Masuk ke folder frontend
-
-```bash
-cd app-frontend
-```
-
-### Langkah 2 – Install dependencies
-
-```bash
-npm ci
-```
-
-### Langkah 3 – Jalankan development server
-
+### Langkah 4 — Jalankan development server
 ```bash
 npm run dev
 ```
 
-### Langkah 4 – Buka aplikasi
+Buka browser ke `http://localhost:5173` (atau `http://127.0.0.1:5173` jika memakai flag `--host 127.0.0.1`).
 
-Setelah server berhasil dijalankan, terminal akan menampilkan alamat lokal seperti:
-
-```text
-VITE ready
-
-Local: http://localhost:5173/
-```
-
-Buka alamat berikut melalui browser:
-
-http://localhost:5173/
-
-Frontend Order App sekarang sudah dapat dijalankan dan diuji secara lokal.
-
-Untuk menghentikan development server, tekan:
-
-```text
-Ctrl + C
-```
-
----
-
-## 7. Available Scripts
-
-Beberapa perintah yang tersedia di dalam `package.json`:
-
-| Command | Keterangan |
-|---|---|
-| `npm run dev` | Menjalankan development server |
-| `npm run build` | Membuat production build |
-| `npm run preview` | Menampilkan hasil production build secara lokal |
-
-### A. Development
-
-```bash
-npm run dev
-```
-
-Digunakan selama proses pengembangan frontend.
-
-### B. Production Build
-
+### Langkah 5 — Verifikasi build produksi (opsional)
 ```bash
 npm run build
-```
-
-Digunakan untuk menghasilkan file aplikasi yang siap dipersiapkan untuk deployment.
-
-Hasil build akan disimpan di dalam folder:
-
-```text
-dist/
-```
-
-### C. Preview Build
-
-```bash
 npm run preview
 ```
 
-Digunakan untuk melihat hasil production build secara lokal.
+---
+
+## 4. Script yang Tersedia
+
+| Perintah | Keterangan |
+|---|---|
+| `npm run dev` | Menjalankan server pengembangan Vite |
+| `npm run build` | Membangun bundle produksi ke folder `dist/` |
+| `npm run preview` | Menjalankan pratinjau hasil build `dist/` secara lokal |
 
 ---
 
-## 8. Project Structure
+## 5. Daftar Halaman & Panduan Penggunaan
 
-Berikut struktur folder utama frontend Order App:
+### A. Pelanggan
+| Route | Fitur & Cara Menggunakan |
+|---|---|
+| `/` | **Katalog Menu** — Telusuri kategori menu dinamis, lihat harga & badge *Habis*, atau tekan tombol **`?`** untuk membuka *Panduan Pemesanan*. |
+| `/menu/:id` | **Detail Menu** — Baca deskripsi, atur jumlah (1–99), lalu tekan *Tambah ke Keranjang*. |
+| `/cart` | **Keranjang** — Ubah jumlah, hapus item terpilih (konfirmasi *Radix Dialog*), lalu lanjut ke checkout. |
+| `/checkout` | **Checkout** — Pilih *Ambil Sendiri* atau *Ojek Online* (alamat wajib), isi nama & nomor ponsel valid, pilih aplikasi QRIS (tulis nama bank jika memilih m-Banking). |
+| `/order/:code` | **Pembayaran QRIS** — Scan QRIS sesuai nominal dalam batas waktu **10 menit**, unggah bukti pembayaran (`JPG/PNG/WEBP`, maks. 2 MB), dan pantau konfirmasi admin. |
+| `/track` | **Lacak Pesanan** — Masukkan kode pesanan (mis. `ABT-2012-123456`) untuk melihat timeline status terbaru secara otomatis. |
+| `/chat` | **Asisten AI Abata** — Tanyakan menu, harga, atau cara memesan (maks. 500 karakter). Keluhan otomatis diteruskan ke admin; pertanyaan di luar konteks ditolak sopan; riwayat tersimpan di browser & database. |
+
+### B. Pemilik / Admin UMKM (Wajib Login)
+| Route | Fitur & Cara Menggunakan |
+|---|---|
+| `/admin/login` | **Login Admin** — Masuk memakai akun dari `ADMIN_USERNAME` / `ADMIN_PASSWORD` backend. Token JWT disimpan di `sessionStorage`. |
+| `/admin/orders` | **Daftar Pesanan** — Gunakan *Radix Tabs* (**Semua / Online / Offline**) dan pencarian kode. Mode hapus hanya mengizinkan pesanan online berstatus *selesai*, *dibatalkan*, atau *kedaluwarsa*, serta semua pesanan offline. |
+| `/admin/orders/:id` | **Detail Pesanan** — Periksa info pelanggan, alamat (*Salin alamat*), bukti pembayaran, tekan *Konfirmasi Pembayaran*, dan perbarui status berurutan (*Dibayar → Diproses → Siap diambil / dikirim → Selesai*) atau batalkan. |
+| `/admin/orders/offline` | **Input Pesanan Offline** — Catat pesanan langsung di outlet (isi minimal nama atau nomor telepon dan pilih ≥1 menu). |
+| `/admin/menu` | **Kelola Menu** — Tambah/ubah/hapus (atau nonaktifkan jika pernah dipesan) menu, foto, harga, kategori, serta atur ketersediaan memakai *Radix Switch*. |
+| `/admin/analitik` | **Analitik Pesanan** — Pantau KPI omzet, tren harian (WIB), distribusi kanal/status/pembayaran, distribusi nilai pesanan, jam sibuk, menu & add-on terlaris, **Impor CSV** (mendukung `orders_clean.csv` & `order_items_clean.csv` Data Science), dan **Unduh CSV**. |
+| `/admin/ai` | **Antrean & Riwayat AI** — Lihat keluhan/pertanyaan yang perlu ditindaklanjuti pemilik (*Radix Tabs*) dan uji cepat model **Cek Sentimen Ulasan Pelanggan** (positif/negatif, data latih sintetis). |
+
+> Pada layar ponsel, sidebar admin otomatis menjadi **drawer navigasi** yang dibuka lewat tombol menu di sudut kiri atas. Tombol **Panduan admin** tersedia di sidebar kapan saja.
+
+---
+
+## 6. Struktur Folder
 
 ```text
 app-frontend/
-│
-├── public/
-│
+├── public/images/                 # Logo, banner, gambar QRIS, dan foto menu bawaan
 ├── src/
 │   ├── components/
-│   │   ├── admin-menu/
-│   │   ├── admin-orders/
-│   │   ├── chat/
-│   │   ├── customer/
-│   │   ├── layout/
-│   │   └── ui/
-│   │
-│   ├── context/
-│   │
+│   │   ├── admin-analytics/       # Panel KPI, filter, grafik tren, distribusi, CSV summary
+│   │   ├── admin-menu/            # MenuForm (Radix Switch), MenuTable
+│   │   ├── admin-orders/          # OfflineOrderForm, OrderTable, StatusActions
+│   │   ├── chat/                  # ChatWidget pelanggan
+│   │   ├── customer/              # MenuCard, CartItem, CopyButton, StatusTimeline
+│   │   ├── layout/                # CustomerLayout & AdminLayout (drawer mobile)
+│   │   └── ui/                    # Dialog, Switch, Tabs, HelpGuideDialog, StatusBadge, Spinner
+│   ├── context/                   # AuthContext & CartContext
 │   ├── pages/
-│   │   ├── admin/
-│   │   └── customer/
-│   │
-│   ├── schemas/
-│   │
-│   ├── services/
-│   │
-│   ├── utils/
-│   │
+│   │   ├── admin/                 # Login, Orders, OrderDetail, OfflineOrder, MenuManagement, Analytics, AiQueue
+│   │   └── customer/              # Menu, MenuDetail, Cart, Checkout, OrderSuccess, TrackOrder
+│   ├── schemas/                   # Skema validasi Zod
+│   ├── services/                  # api.js (Axios), customerApi, adminApi, menuAdminApi, analyticsApi, chatApi, aiAdminApi
+│   ├── utils/                     # constants, format, csvAnalyticsParser
 │   ├── App.jsx
-│   ├── index.css
+│   ├── index.css                  # Tailwind CSS v4 + @theme brand tokens
 │   └── main.jsx
-│
-├── .env
-├── .gitignore
+├── .env                           # Tidak di-commit
 ├── index.html
 ├── package.json
-├── package-lock.json
+├── vercel.json                    # Rewrite SPA untuk deploy Vercel
 ├── vite.config.js
 └── README.md
 ```
 
-### Folder Description
+---
 
-| Folder/File | Keterangan |
-|---|---|
-| `components/` | Menyimpan komponen UI yang dapat digunakan kembali |
-| `admin-menu/` | Komponen pengelolaan menu admin |
-| `admin-orders/` | Komponen pengelolaan pesanan admin |
-| `chat/` | Komponen fitur chat |
-| `customer/` | Komponen antarmuka pelanggan |
-| `layout/` | Layout halaman admin dan pelanggan |
-| `ui/` | Komponen UI umum |
-| `context/` | Mengelola global state aplikasi |
-| `pages/` | Menyimpan halaman admin dan pelanggan |
-| `schemas/` | Menyimpan skema validasi menggunakan Zod |
-| `services/` | Mengelola komunikasi API dan layanan aplikasi |
-| `utils/` | Menyimpan fungsi bantuan dan konstanta |
-| `App.jsx` | Komponen utama aplikasi |
-| `main.jsx` | Entry point aplikasi React |
-| `index.css` | Styling global dan konfigurasi Tailwind CSS |
+## 7. Deployment (Vercel / Free Tier)
+
+1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel.
+2. Atur **Root Directory** ke `app-frontend`.
+3. Tambahkan environment variable: `VITE_API_BASE_URL=https://<domain-backend>/api/v1`.
+4. Build Command: `npm run build`, Output Directory: `dist`. File `vercel.json` sudah menyiapkan rewrite SPA ke `index.html`.
 
 ---
 
-## 9. Troubleshooting
+## 8. Troubleshooting
 
-### A. Dependencies belum terinstal
-
-Jika muncul error `Cannot find module`, jalankan:
-
-```bash
-npm install
-```
-
-### B. Port 5173 sudah digunakan
-
-Gunakan port alternatif:
-
-```bash
-npm run dev -- --port 5174
-```
-
-Kemudian buka:
-
-http://localhost:5174/
-
-### C. Perubahan `.env` tidak terbaca
-
-Hentikan development server menggunakan `Ctrl + C`, kemudian jalankan kembali:
-
-```bash
-npm run dev
-```
-
-### D. Tailwind CSS tidak berjalan
-
-Pastikan dependencies Tailwind CSS sudah terinstal:
-
-```bash
-npm ls tailwindcss @tailwindcss/vite
-```
-
-Pastikan `vite.config.js` sudah menggunakan plugin Tailwind CSS dan `src/index.css` memiliki konfigurasi:
-
-```css
-@import "tailwindcss";
-```
-
-### E. Aplikasi tidak dapat dijalankan
-
-Coba instal ulang dependencies:
-
-```bash
-npm install
-npm run dev
-```
-
-Jika masih mengalami kendala, periksa pesan error yang muncul di terminal dan browser console.
+- **"Tidak dapat terhubung ke server"** → Pastikan backend Express aktif di `http://localhost:5000` dan nilai `VITE_API_BASE_URL` berakhiran `/api/v1`.
+- **Login berhasil tapi langsung kembali ke `/admin/login`** → Jangan gunakan nama opsi Axios `auth` untuk flag Bearer token (sudah diperbaiki memakai `skipAuth` pada `src/services/api.js`). Pastikan juga `JWT_SECRET` backend terisi.
+- **Perubahan `.env` tidak terbaca** → Hentikan `npm run dev` (`Ctrl + C`) lalu jalankan kembali.
+- **Port 5173 bentrok** → Jalankan `npm run dev -- --port 5174` dan tambahkan `http://localhost:5174` ke `CORS_ORIGIN` backend.
 
 ---
 
-## 10. Development Notes
+## 9. Checklist Tech Stack (Frontend)
 
-Beberapa hal yang perlu diperhatikan selama pengembangan:
-
-1. Jalankan perintah npm dari folder `app-frontend`.
-2. Jangan mengunggah folder `node_modules` ke repository GitHub.
-3. Jangan mengunggah file `.env` yang berisi informasi rahasia.
-4. Pastikan `package.json` dan `package-lock.json` diperbarui ketika menambahkan atau mengubah dependencies.
-5. Gunakan konfigurasi mock selama backend belum tersedia.
-6. Perbarui dokumentasi README apabila terdapat perubahan teknologi, dependencies, konfigurasi, atau cara menjalankan aplikasi.
-7. Setelah backend selesai dikembangkan, sesuaikan konfigurasi environment dan dokumentasi integrasi API.
-
----
-
-## 11. Project Information
-
-**Project Name:** Order App  
-**Project Type:** Capstone Project  
-**Development:** Frontend Development  
-**Frontend Framework:** React + Vite  
-**Styling:** Tailwind CSS  
-**Repository:** https://github.com/abata-system/ai-fullstack
-
----
-
-*Order App – Capstone Project*  
-*Frontend Documentation*
+- [x] Decoupled frontend terhubung ke backend melalui REST API (`/api/v1`)
+- [x] Module bundler: **Vite 8**
+- [x] CSS framework & UI component modern: **Tailwind CSS 4** + **Radix UI** (`dialog`, `switch`, `tabs`)
+- [x] Networking calls menggunakan **Axios** (`src/services/api.js`, `analyticsApi.js`)
+- [x] Layanan Gen AI dipanggil lewat backend, tidak langsung dari frontend
+- [x] Dashboard hasil Data Science tampil di `/admin/analitik` (beserta impor/ekspor CSV)
+- [x] Umpan balik aksi jelas (loading, sukses, error, timeout, offline)
+- [x] Panduan pengguna jelas di dalam aplikasi (`HelpGuideDialog.jsx`) dan README
+- [x] Responsif di desktop, tablet, dan ponsel (termasuk drawer sidebar admin)
+- [x] Konfigurasi deployment SPA Vercel (`vercel.json`) tersedia
+- [ ] Verifikasi URL deployment publik akhir bersama backend & layanan AI

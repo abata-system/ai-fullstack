@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import MenuCard from '../../components/customer/MenuCard';
 import { getMenu } from '../../services/customerApi';
 
 let cachedMenus = null;
 
-const categories = [
+const PREFERRED_CATEGORIES = [
     'Paket Nasi Kebuli',
     'Paket Nasi Putih',
     'Add On',
@@ -15,21 +15,30 @@ const MenuPage = () => {
     const [loading, setLoading] = useState(!cachedMenus);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        const fetchMenu = async () => {
-            try {
-                const data = await getMenu();
-                cachedMenus = data;
-                setMenus(data);
-            } catch (err) {
-                if (!cachedMenus) setError('Gagal mengambil data menu. Silakan coba kembali.');
-                console.error('Error mengambil menu:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchMenu();
+    const fetchMenu = useCallback(async () => {
+        setError('');
+        try {
+            const data = await getMenu();
+            cachedMenus = data;
+            setMenus(data);
+        } catch (err) {
+            if (!cachedMenus) setError(err.message || 'Gagal mengambil data menu. Silakan coba kembali.');
+            console.error('Error mengambil menu:', err);
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        fetchMenu();
+    }, [fetchMenu]);
+
+    const categories = useMemo(() => {
+        const present = [...new Set(menus.map((m) => m.category).filter(Boolean))];
+        const preferred = PREFERRED_CATEGORIES.filter((c) => present.includes(c));
+        const extra = present.filter((c) => !PREFERRED_CATEGORIES.includes(c));
+        return [...preferred, ...extra];
+    }, [menus]);
 
     if (loading) {
         return (
@@ -43,10 +52,20 @@ const MenuPage = () => {
 
     if (error) {
         return (
-            <div className="flex min-h-60 items-center justify-center px-4">
+            <div className="flex min-h-60 flex-col items-center justify-center gap-3 px-4">
                 <p className="text-center text-sm text-red-500">
                     {error}
                 </p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setLoading(true);
+                        fetchMenu();
+                    }}
+                    className="rounded-lg bg-[#F36F21] px-4 py-2 text-sm font-semibold text-white"
+                >
+                    Coba lagi
+                </button>
             </div>
         );
     }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Trash2, X } from 'lucide-react';
 import CartItem from '../../components/customer/CartItem';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/Dialog';
 import { useCart } from '../../context/CartContext';
 import { formatRupiah } from '../../utils/format';
 
@@ -114,21 +115,24 @@ const CartPage = () => {
                 )}
             </div>
 
-            {confirm && (
-                <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 px-6">
-                    <div className="w-full max-w-xs rounded-2xl bg-white p-5 text-center">
-                        <p className="font-semibold">Hapus {selected.length} menu dari keranjang?</p>
-                        <div className="mt-4 flex gap-3">
-                            <button onClick={() => setConfirm(false)} className="flex-1 rounded-lg border py-2">
-                                Batal
-                            </button>
-                            <button onClick={handleDelete} className="flex-1 rounded-lg bg-red-600 py-2 font-semibold text-white">
-                                Ya, hapus
-                            </button>
-                        </div>
+            <Dialog open={confirm} onOpenChange={setConfirm}>
+                <DialogContent className="max-w-xs text-center">
+                    <DialogTitle className="text-base font-semibold">
+                        Hapus {selected.length} menu dari keranjang?
+                    </DialogTitle>
+                    <DialogDescription className="sr-only">
+                        Konfirmasi penghapusan item terpilih dari keranjang belanja.
+                    </DialogDescription>
+                    <div className="mt-4 flex gap-3">
+                        <button onClick={() => setConfirm(false)} className="flex-1 rounded-lg border py-2">
+                            Batal
+                        </button>
+                        <button onClick={handleDelete} className="flex-1 rounded-lg bg-red-600 py-2 font-semibold text-white">
+                            Ya, hapus
+                        </button>
                     </div>
-                </div>
-            )}
+                </DialogContent>
+            </Dialog>
         </main>
     );
 };

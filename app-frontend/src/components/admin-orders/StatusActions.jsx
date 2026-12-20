@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, UserRound } from "lucide-react";
 import StatusBadge from "@/components/ui/StatusBadge.jsx";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/Dialog.jsx";
 import { confirmPayment, updateOrderStatus } from "@/services/adminApi";
 import {
   ORDER_SOURCE,
@@ -208,7 +209,9 @@ export function StatusUpdateForm({ order, onSaved }) {
       >
         {berubah
           ? `Tekan Simpan Perubahan untuk mengubah status menjadi "${nextLabel}".`
-          : "Pesanan sudah selesai."}
+          : order.status === ORDER_STATUS.SELESAI
+            ? "Pesanan sudah selesai."
+            : "Konfirmasi pembayaran terlebih dahulu sebelum memperbarui status."}
         </p>
       </div>
 
@@ -412,85 +415,33 @@ export function PaymentConfirmForm({ order, onSaved }) {
 }
 
 function ConfirmModal({ title, description, onConfirm, onCancel }) {
-  const modalButtonStyle = {
-    flex: 1,
-    height: "44px",
-    border: "none",
-    borderRadius: "8px",
-    backgroundColor: ORANGE,
-    color: "#FFFFFF",
-    fontFamily: FONT,
-    fontSize: "18px",
-    fontWeight: 600,
-    cursor: "pointer",
-  };
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-title"
-      onClick={onCancel}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 50,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-        backgroundColor: "rgba(0, 0, 0, 0.6)",
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "100%",
-          maxWidth: "340px",
-          boxSizing: "border-box",
-          padding: "28px 24px",
-          borderRadius: "20px",
-          backgroundColor: "#FFFFFF",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
-          fontFamily: FONT,
-        }}
-      >
-        <h2
-          id="confirm-title"
-          style={{
-            margin: 0,
-            textAlign: "center",
-            fontSize: "20px",
-            fontWeight: 600,
-            color: "#000000",
-          }}
-        >
-          {title}
-        </h2>
-
+    <Dialog open onOpenChange={(open) => { if (!open) onCancel(); }}>
+      <DialogContent className="max-w-[340px] p-6 text-center">
+        <DialogTitle className="text-lg font-semibold text-abata-ink">{title}</DialogTitle>
         {description && (
-          <p
-            style={{
-              margin: "10px 0 0",
-              textAlign: "center",
-              fontSize: "13px",
-              color: "#4B5563",
-            }}
-          >
+          <DialogDescription className="mt-2 text-xs text-stone-600">
             {description}
-          </p>
+          </DialogDescription>
         )}
-
-        <div style={{ display: "flex", gap: "16px", marginTop: "24px" }}>
-          <button type="button" onClick={onConfirm} style={modalButtonStyle}>
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="flex-1 rounded-lg bg-abata-orange py-2.5 text-sm font-semibold text-white hover:bg-abata-orange-dark"
+          >
             Ya
           </button>
-          <button type="button" onClick={onCancel} style={modalButtonStyle}>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex-1 rounded-lg border border-stone-300 bg-white py-2.5 text-sm font-semibold text-abata-ink hover:bg-stone-50"
+          >
             Tidak
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

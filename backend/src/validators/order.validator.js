@@ -36,7 +36,11 @@ export const createOrderSchema = z
             .max(50, 'Maksimal 50 jenis menu per pesanan.'),
 
         })
-        .refine((d) => d.providerQris !== 'MBANK' || d.namaBank, {
+        .refine((d) => d.pickupMethod !== 'ojek_online' || Boolean(d.address?.trim()), {
+            message: 'Alamat pengiriman wajib diisi.',
+            path: ['address'],
+        })
+        .refine((d) => d.providerQris !== 'MBANK' || Boolean(d.namaBank?.trim()), {
             message: 'Isi nama bank m-banking kamu.',
             path: ['namaBank'],
-    });
+        });
