@@ -118,7 +118,7 @@ Seluruh endpoint utama menggunakan prefix **`/api/v1`** (alias `/api` tetap dipe
 | `GET` | `/api/v1/health` (`?checkAi=true`) | Publik | Cek status server & koneksi layanan AI |
 | `GET` | `/api/v1/menu` | Publik | Daftar katalog menu aktif |
 | `POST` | `/api/v1/orders` | Publik | Buat pesanan online (validasi alamat wajib jika `ojek_online`) |
-| `GET` | `/api/v1/orders/track/:code` | Publik | Lacak status pesanan (auto-expire bila lewat batas waktu) |
+| `GET` | `/api/v1/orders/track/:code` | Publik | Lacak status pesanan, rincian item, total, metode bayar, catatan, serta detail pembeli tersamar (auto-expire bila lewat batas waktu) |
 | `POST` | `/api/v1/orders/:code/proof` | Publik | Unggah bukti pembayaran QRIS (multipart field `proof`) |
 | `POST` | `/api/v1/chat` | Publik | Kirim pesan ke Asisten AI (proxy ke FastAPI + fallback aman + riwayat DB) |
 | `GET` | `/api/v1/chat/:conversationId?sessionId=...` | Publik | Ambil riwayat percakapan chat |
@@ -167,7 +167,7 @@ backend/
 ## 6. Pengujian Otomatis
 
 ```bash
-node --test scripts/test-analytics.mjs scripts/test-ai-integration.mjs
+node --test scripts/test-analytics.mjs scripts/test-ai-integration.mjs scripts/test-track-order.mjs
 ```
 
 Skrip tersebut memvalidasi:

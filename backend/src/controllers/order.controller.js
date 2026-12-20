@@ -2,7 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { uploadImage } from '../lib/cloudinary.js';
 import { buildLines, createOrderRecord } from '../utils/orderBuilder.js';
-import { buildHistory, orderTotal } from '../utils/mappers.js';
+import { buildHistory, maskAddress, maskCustomerName, maskPhone, orderTotal } from '../utils/mappers.js';
 import { expiresAtOf, expireOverdueOrders, isOrderOverdue } from '../utils/orderExpiry.js';
 
 export const createOrder = async (req, res) => {
@@ -60,6 +60,13 @@ export const trackOrder = async (req, res) => {
         paymentNote: order.pembayaran?.catatanVerifikasi ?? null,
         total: orderTotal(order),
         pickupMethod: order.metodePengambilan,
+        note: order.catatan || '',
+        createdAt: order.createdAt.toISOString(),
+        customer: {
+            name: maskCustomerName(order.namaPelanggan),
+            phone: maskPhone(order.nomorPonsel),
+            address: order.metodePengambilan === 'ojek_online' ? maskAddress(order.alamatPengiriman) : '',
+        },
         items: order.item.map((i) => ({
             menuId: String(i.menuId),
             name: i.namaMenu,

@@ -89,7 +89,7 @@ npm run preview
 | `/cart` | **Keranjang** — Ubah jumlah, hapus item terpilih (konfirmasi *Radix Dialog*), lalu lanjut ke checkout. |
 | `/checkout` | **Checkout** — Pilih *Ambil Sendiri* atau *Ojek Online* (alamat wajib), isi nama & nomor ponsel valid, pilih aplikasi QRIS (tulis nama bank jika memilih m-Banking). |
 | `/order/:code` | **Pembayaran QRIS** — Scan QRIS sesuai nominal dalam batas waktu **10 menit**, unggah bukti pembayaran (`JPG/PNG/WEBP`, maks. 2 MB), dan pantau konfirmasi admin. |
-| `/track` | **Lacak Pesanan** — Masukkan kode pesanan (mis. `ABT-2012-123456`) untuk melihat timeline status terbaru secara otomatis. |
+| `/track` | **Lacak Pesanan** — Masukkan kode pesanan (mis. `ABT-2012-123456`) untuk melihat timeline status, rincian menu & total pembayaran, metode pembayaran, catatan, serta ringkasan data pembeli (nama, telepon, dan alamat disamarkan demi privasi). |
 | `/chat` | **Asisten AI Abata** — Tanyakan menu, harga, atau cara memesan (maks. 500 karakter). Keluhan otomatis diteruskan ke admin; pertanyaan di luar konteks ditolak sopan; riwayat tersimpan di browser & database. |
 
 ### B. Pemilik / Admin UMKM (Wajib Login)

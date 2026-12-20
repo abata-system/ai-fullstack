@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import CopyButton from '../../components/customer/CopyButton';
 import StatusTimeline from '../../components/customer/StatusTimeline';
+import StatusBadge from '../../components/ui/StatusBadge';
 import { getMyOrders, trackOrder } from '../../services/customerApi';
+import { formatRupiah, formatTanggalJam } from '../../utils/format';
+import { QRIS_PROVIDERS } from '../../utils/constants';
 
 const TITLES = {
     menunggu_pembayaran: 'Menunggu konfirmasi pembayaran',
@@ -14,6 +17,21 @@ const TITLES = {
     dibatalkan: 'Pesanan dibatalkan',
     kedaluwarsa: 'Pesanan kedaluwarsa',
 };
+
+const formatPaymentMethod = (order) => {
+    const providerLabel = QRIS_PROVIDERS.find((p) => p.value === order.providerQris)?.label || order.providerQris;
+    if (!providerLabel) return 'QRIS';
+    return order.providerQris === 'MBANK' && order.namaBank
+        ? `QRIS (${providerLabel} - ${order.namaBank})`
+        : `QRIS (${providerLabel})`;
+};
+
+const DetailRow = ({ label, value }) => (
+    <div className="flex items-start justify-between gap-4 text-sm">
+        <span className="shrink-0 text-stone-500">{label}</span>
+        <span className="text-right font-medium text-abata-ink break-words">{value}</span>
+    </div>
+);
 
 const TrackOrderPage = () => {
     const [mine, setMine] = useState([]);
@@ -68,6 +86,12 @@ const TrackOrderPage = () => {
         ? found
         : mine.find((o) => o.id === selectedId) || active[0] || mine[0];
 
+    const pickupLabel = order?.pickupMethod === 'ojek_online'
+        ? 'Ojek Online'
+        : order?.pickupMethod === 'ambil_sendiri'
+        ? 'Ambil Sendiri'
+        : '-';
+
     return (
         <main className="min-h-screen bg-[#FFF0DF]">
             <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
@@ -120,7 +144,7 @@ const TrackOrderPage = () => {
                             <p className="text-xl font-bold md:text-2xl">{TITLES[order.status]}</p>
 
                             {order.orderCode && (
-                                <div className="mt-3 flex items-center justify-between rounded-lg bg-white px-4 py-2 text-black">
+                                <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 text-black">
                                     <span className="text-xl font-bold">{order.orderCode}</span>
                                     <CopyButton key={order.orderCode} text={order.orderCode} />
                                 </div>
@@ -145,6 +169,69 @@ const TrackOrderPage = () => {
                         </div>
 
                         {!['dibatalkan', 'kedaluwarsa'].includes(order.status) && <StatusTimeline order={order} />}
+
+                        {/* Ringkasan item pesanan */}
+                        <section aria-label="Detail pesanan" className="rounded-xl bg-white p-4 shadow-sm md:p-6">
+                            <h2 className="text-base font-bold text-abata-ink">Detail Pesanan</h2>
+
+                            {Array.isArray(order.items) && order.items.length > 0 ? (
+                                <ul className="mt-3 divide-y divide-stone-100">
+                                    {order.items.map((item, idx) => (
+                                        <li
+                                            key={`${item.menuId}-${idx}`}
+                                            className="flex items-start justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="font-medium text-abata-ink">{item.name}</p>
+                                                <p className="text-xs text-stone-500">
+                                                    {item.qty} x {formatRupiah(item.price)}
+                                                </p>
+                                            </div>
+                                            <span className="shrink-0 font-semibold text-abata-ink">
+                                                {formatRupiah(item.price * item.qty)}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p className="mt-2 text-sm text-stone-500">Detail item tidak tersedia.</p>
+                            )}
+
+                            <div className="mt-4 flex items-center justify-between border-t border-stone-200 pt-3">
+                                <span className="text-sm font-semibold text-abata-ink">Total Pembayaran</span>
+                                <span className="text-base font-bold text-abata-orange">
+                                    {formatRupiah(order.total)}
+                                </span>
+                            </div>
+
+                            <div className="mt-4 space-y-2.5 border-t border-stone-100 pt-3">
+                                <DetailRow label="Metode pembayaran" value={formatPaymentMethod(order)} />
+                                <div className="flex items-center justify-between gap-4 text-sm">
+                                    <span className="text-stone-500">Status pembayaran</span>
+                                    <StatusBadge status={order.paymentStatus} />
+                                </div>
+                                {order.note && <DetailRow label="Catatan" value={order.note} />}
+                            </div>
+                        </section>
+
+                        {/* Detail pembeli (disamarkan demi privasi sesuai Project Plan) */}
+                        <section aria-label="Detail pembeli" className="rounded-xl bg-white p-4 shadow-sm md:p-6">
+                            <h2 className="text-base font-bold text-abata-ink">Detail Pembeli</h2>
+                            <div className="mt-3 space-y-2.5">
+                                <DetailRow label="Nama" value={order.customer?.name || '-'} />
+                                <DetailRow label="No. telepon" value={order.customer?.phone || '-'} />
+                                <DetailRow label="Metode pengambilan" value={pickupLabel} />
+                                {order.pickupMethod === 'ojek_online' && order.customer?.address && (
+                                    <DetailRow label="Alamat" value={order.customer.address} />
+                                )}
+                                {order.createdAt && (
+                                    <DetailRow label="Waktu pemesanan" value={formatTanggalJam(order.createdAt)} />
+                                )}
+                            </div>
+                            <p className="mt-3 text-xs text-stone-400">
+                                Sebagian data pembeli disamarkan untuk menjaga privasi.
+                            </p>
+                        </section>
                     </>
                 )}
 
