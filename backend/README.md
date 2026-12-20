@@ -141,24 +141,27 @@ Seluruh endpoint utama menggunakan prefix **`/api/v1`** (alias `/api` tetap dipe
 
 ```text
 backend/
+├── api/
+│   └── index.js                   # Entrypoint serverless Vercel (export default app)
 ├── prisma/
 │   ├── schema.prisma              # Model: Admin, Kategori, Menu, Pesanan, ItemPesanan, Pembayaran, RiwayatStatusPesanan, PercakapanChat, PesanChat
 │   ├── migrations/                # 5 migrasi PostgreSQL
 │   └── seed.js                    # Seed admin + kategori + 15 menu awal
-├── scripts/                       # Skrip uji (test-analytics, test-ai-integration, test-order, dll.)
+├── scripts/                       # Skrip uji (test-analytics, test-ai-integration, test-track-order, dll.)
 ├── src/
 │   ├── controllers/               # auth, menu, order, adminMenu, adminOrder, adminAnalytics, chat, cron
 │   ├── data/dummyMenus.js         # Daftar menu awal untuk seed
-│   ├── lib/                       # prisma.js, cloudinary.js (fallback lokal), aiClient.js (proxy FastAPI)
+│   ├── lib/                       # prisma.js, cloudinary.js (fallback lokal; wajib Cloudinary di Vercel), aiClient.js (proxy FastAPI)
 │   ├── middlewares/               # auth.js (JWT), validate.js (Zod), upload.js (Multer), errorHandler.js
 │   ├── routes/                    # Definisi route Express
 │   ├── utils/                     # analytics.js, orderBuilder.js, orderCode.js, orderExpiry.js, orderStatus.js, mappers.js
 │   ├── validators/                # Skema validasi Zod
 │   ├── app.js                     # Konfigurasi Express & mount /api/v1 + /api
-│   └── server.js                  # Entry point + interval pengecekan kedaluwarsa 60 detik
+│   └── server.js                  # Entry point lokal + interval pengecekan kedaluwarsa 60 detik
+├── .env.example                   # Contoh variabel environment (tanpa rahasia)
 ├── .gitignore                     # Mengabaikan node_modules, .env, uploads
 ├── package.json
-├── vercel.json                    # Jadwal cron Vercel /api/v1/cron/expire-orders
+├── vercel.json                    # Rewrite serverless api/index.js & cron /api/v1/cron/expire-orders
 └── README.md
 ```
 
@@ -185,16 +188,32 @@ Skrip tersebut memvalidasi:
 
 ---
 
-## 8. Troubleshooting
+## 8. Deployment Terpisah ke Vercel
 
-- **`PrismaClientInitializationError` / gagal koneksi DB** → Pastikan PostgreSQL aktif dan username/password/nama database pada `DATABASE_URL` dan `DIRECT_URL` benar.
-- **CORS error di browser** → Pastikan URL frontend (mis. `http://localhost:5173` atau `http://127.0.0.1:5173`) tercantum di `CORS_ORIGIN`.
-- **Chat AI selalu masuk ke fallback** → Cek `GET /api/v1/health?checkAi=true`; pastikan layanan FastAPI aktif di `AI_SERVICE_URL` dan `AI_SERVICE_API_KEY` cocok dengan `SERVICE_API_KEY` milik FastAPI.
-- **Upload gambar gagal saat lokal** → Kosongkan ketiga variabel `CLOUDINARY_*` di `.env` agar otomatis tersimpan di `backend/uploads/`.
+1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel sebagai proyek baru (terpisah dari frontend).
+2. Atur **Root Directory** ke `backend`. File `api/index.js` dan `vercel.json` sudah mengarahkan seluruh request ke Express sekaligus mendaftarkan cron harian `/api/v1/cron/expire-orders`.
+3. Isi Environment Variables (rujuk `.env.example`):
+   - `DATABASE_URL` (Neon **pooler** URL) dan `DIRECT_URL` (Neon **non-pooler** URL)
+   - `CORS_ORIGIN` (URL deployment Vercel frontend, tanpa garis miring di akhir)
+   - `JWT_SECRET`, `CRON_SECRET`, `ORDER_EXPIRE_MINUTES=10`
+   - `ADMIN_USERNAME`, `ADMIN_PASSWORD` (gunakan password kuat untuk produksi)
+   - `AI_SERVICE_URL` (URL deployment Vercel layanan AI, tanpa garis miring di akhir), `AI_SERVICE_API_KEY` (sama persis dengan `SERVICE_API_KEY` di layanan AI), `AI_TIMEOUT_MS=15000`
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — **wajib di Vercel** karena disk serverless bersifat sementara (*ephemeral*/read-only). Jika kosong di Vercel, upload gambar akan mengembalikan HTTP `503`.
+4. Jalankan migrasi & seed database dari lokal (bukan saat runtime serverless):
+   `DATABASE_URL=<pooler> DIRECT_URL=<direct> npx prisma migrate deploy` lalu `npx prisma db seed`.
 
 ---
 
-## 9. Checklist Tech Stack (Backend)
+## 9. Troubleshooting
+
+- **`PrismaClientInitializationError` / gagal koneksi DB** → Pastikan PostgreSQL aktif dan username/password/nama database pada `DATABASE_URL` dan `DIRECT_URL` benar.
+- **CORS error di browser** → Pastikan URL frontend (mis. `http://localhost:5173` atau URL Vercel frontend) tercantum di `CORS_ORIGIN`.
+- **Chat AI selalu masuk ke fallback** → Cek `GET /api/v1/health?checkAi=true`; pastikan layanan FastAPI aktif di `AI_SERVICE_URL` dan `AI_SERVICE_API_KEY` cocok dengan `SERVICE_API_KEY` milik FastAPI.
+- **Upload gambar gagal di lokal** → Kosongkan ketiga variabel `CLOUDINARY_*` di `.env` agar otomatis tersimpan di `backend/uploads/`. Di Vercel, isi ketiga variabel Cloudinary.
+
+---
+
+## 10. Checklist Tech Stack (Backend)
 
 - [x] Express 5 dengan konvensi URL RESTful (`/api/v1/...`)
 - [x] Penyimpanan data persisten: **PostgreSQL + Prisma ORM** (5 migrasi)
@@ -205,4 +224,5 @@ Skrip tersebut memvalidasi:
 - [x] Endpoint analitik & ekspor CSV bebas PII sesuai skema Data Science (`/api/v1/admin/analytics`)
 - [x] Proxy antrean AI & analisis sentimen tambahan (`/api/v1/admin/ai/*`)
 - [x] Penanganan error terpusat, kedaluwarsa otomatis 10 menit, dan fallback saat AI mati/timeout
-- [x] Unit & route test (`node --test`: 11/11 lulus)
+- [x] Konfigurasi serverless Vercel (`api/index.js`, `vercel.json`, `.env.example`)
+- [x] Unit & route test (`node --test`: 14/14 lulus)

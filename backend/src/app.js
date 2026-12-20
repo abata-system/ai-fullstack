@@ -18,7 +18,7 @@ const app = express();
 
 const corsOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(cors({

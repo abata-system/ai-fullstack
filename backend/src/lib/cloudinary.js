@@ -2,6 +2,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { AppError } from '../middlewares/errorHandler.js';
 
 const hasCloudinary = () =>
     Boolean(
@@ -32,6 +33,14 @@ async function saveLocalImage(buffer, folder, mimeHint = '') {
 
 export const uploadImage = (buffer, folder = 'bukti-bayar', mimeHint = '') => {
     if (!hasCloudinary()) {
+        if (process.env.VERCEL) {
+            return Promise.reject(
+                new AppError(
+                    503,
+                    'Penyimpanan gambar belum dikonfigurasi di server. Atur CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, dan CLOUDINARY_API_SECRET pada Environment Variables Vercel.'
+                )
+            );
+        }
         return saveLocalImage(buffer, folder, mimeHint);
     }
 

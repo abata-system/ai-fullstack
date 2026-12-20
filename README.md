@@ -76,7 +76,7 @@ Siapkan **Node.js ≥ 20.19**, **PostgreSQL**, dan (opsional untuk chatbot AI pe
 | Backend | Node.js (ESM), Express 5, Prisma ORM 6, PostgreSQL (lokal / NeonDB), Zod, JWT (`jsonwebtoken`), `bcryptjs`, Multer, Cloudinary (fallback disk lokal) |
 | Integrasi AI | REST proxy ke FastAPI (`next-gen-ai`) via `X-API-Key`, RAG (FAISS), klasifikasi intent, analisis sentimen tambahan |
 | Pengujian | `node --test` (unit & route test backend), `vite build` (verifikasi bundle frontend) |
-| Deployment | Vercel (config SPA `app-frontend/vercel.json` & cron `backend/vercel.json`) |
+| Deployment | Vercel terpisah untuk 3 layanan (`app-frontend/vercel.json`, `backend/api/index.js` + `backend/vercel.json`, serta `api/index.py` + `vercel.json` pada `next-gen-ai`) dengan database NeonDB PostgreSQL |
 
 ---
 

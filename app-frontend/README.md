@@ -143,10 +143,11 @@ app-frontend/
 
 ## 7. Deployment (Vercel / Free Tier)
 
-1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel.
+1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel sebagai proyek terpisah dari backend.
 2. Atur **Root Directory** ke `app-frontend`.
-3. Tambahkan environment variable: `VITE_API_BASE_URL=https://<domain-backend>/api/v1`.
+3. Tambahkan environment variable (lihat `.env.example`): `VITE_API_BASE_URL=https://<domain-backend>.vercel.app/api/v1` (tanpa garis miring di akhir).
 4. Build Command: `npm run build`, Output Directory: `dist`. File `vercel.json` sudah menyiapkan rewrite SPA ke `index.html`.
+5. Setelah URL backend ditetapkan atau diubah, lakukan **redeploy** agar `VITE_API_BASE_URL` ikut masuk ke bundle produksi Vite. Pastikan URL frontend ini juga ditambahkan ke `CORS_ORIGIN` pada proyek Vercel backend.
 
 ---
 
