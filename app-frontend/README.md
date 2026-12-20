@@ -143,6 +143,8 @@ app-frontend/
 
 ## 7. Deployment (Vercel / Free Tier)
 
+**Live Production URL:** https://abata-frontend.vercel.app
+
 1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel sebagai proyek terpisah dari backend.
 2. Atur **Root Directory** ke `app-frontend`.
 3. Tambahkan environment variable (lihat `.env.example`): `VITE_API_BASE_URL=https://<domain-backend>.vercel.app/api/v1` (tanpa garis miring di akhir).
@@ -171,5 +173,5 @@ app-frontend/
 - [x] Umpan balik aksi jelas (loading, sukses, error, timeout, offline)
 - [x] Panduan pengguna jelas di dalam aplikasi (`HelpGuideDialog.jsx`) dan README
 - [x] Responsif di desktop, tablet, dan ponsel (termasuk drawer sidebar admin)
-- [x] Konfigurasi deployment SPA Vercel (`vercel.json`) tersedia
-- [ ] Verifikasi URL deployment publik akhir bersama backend & layanan AI
+- [x] Konfigurasi deployment SPA Vercel (`vercel.json`, `.vercelignore`) tersedia
+- [x] Deployment publik live terhubung ke backend & layanan AI → https://abata-frontend.vercel.app

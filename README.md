@@ -76,7 +76,7 @@ Siapkan **Node.js ≥ 20.19**, **PostgreSQL**, dan (opsional untuk chatbot AI pe
 | Backend | Node.js (ESM), Express 5, Prisma ORM 6, PostgreSQL (lokal / NeonDB), Zod, JWT (`jsonwebtoken`), `bcryptjs`, Multer, Cloudinary (fallback disk lokal) |
 | Integrasi AI | REST proxy ke FastAPI (`next-gen-ai`) via `X-API-Key`, RAG (FAISS), klasifikasi intent, analisis sentimen tambahan |
 | Pengujian | `node --test` (unit & route test backend), `vite build` (verifikasi bundle frontend) |
-| Deployment | Vercel terpisah untuk 3 layanan (`app-frontend/vercel.json`, `backend/api/index.js` + `backend/vercel.json`, serta `api/index.py` + `vercel.json` pada `next-gen-ai`) dengan database NeonDB PostgreSQL |
+| Deployment | Vercel terpisah untuk 3 layanan dengan database NeonDB PostgreSQL: [Frontend](https://abata-frontend.vercel.app), [Backend API](https://abata-backend.vercel.app), dan [AI Service](https://abata-ai-service.vercel.app) |
 
 ---
 
@@ -91,7 +91,7 @@ Siapkan **Node.js ≥ 20.19**, **PostgreSQL**, dan (opsional untuk chatbot AI pe
 | 3 | Memberikan hasil yang sesuai dengan aksi atau input pengguna | Terpenuhi (`TRUE`) | `app-frontend/src/pages/`, `backend/src/controllers/` |
 | 4 | Memberi tanda yang jelas saat aksi berhasil, gagal, atau sedang diproses | Terpenuhi (`TRUE`) | `Spinner.jsx`, notifikasi/error state di setiap form, halaman pesanan, upload bukti, chat, analitik, dan antrean AI |
 | 5 | Mudah digunakan pelaku UMKM dengan panduan yang jelas | Terpenuhi (`TRUE`) | `app-frontend/src/components/ui/HelpGuideDialog.jsx`, [app-frontend/README.md](app-frontend/README.md) |
-| 6 | Dapat diakses publik secara online melalui browser, termasuk di ponsel | Belum terpenuhi (`FALSE`) | Menunggu pembaruan & verifikasi URL deployment publik terbaru (konfigurasi siap di `app-frontend/vercel.json` & `backend/vercel.json`) |
+| 6 | Dapat diakses publik secara online melalui browser, termasuk di ponsel | Terpenuhi (`TRUE`) | Live di https://abata-frontend.vercel.app (terhubung ke https://abata-backend.vercel.app & https://abata-ai-service.vercel.app) |
 
 ### B. Side Quest (Opsional / Nilai Tambah)
 
@@ -112,7 +112,7 @@ Siapkan **Node.js ≥ 20.19**, **PostgreSQL**, dan (opsional untuk chatbot AI pe
 | Pengalaman Pengguna | Antarmuka responsif dengan keputusan desain yang jelas | Terpenuhi (`TRUE`) | Token brand Abata (`@theme` di `app-frontend/src/index.css`), drawer mobile pada `AdminLayout.jsx` & `CustomerLayout.jsx` |
 | Kolaborasi & Distribusi | Riwayat kode dikelola dengan Git dan GitHub | Terpenuhi (`TRUE`) | https://github.com/abata-system/ai-fullstack |
 | Kolaborasi & Distribusi | Kontrak API atau format data disepakati dengan tim Gen AI dan Data Science | Terpenuhi (`TRUE`) | `next-gen-ai/docs/API_CONTRACT.md`, skema ekspor/impor CSV Data Science di `backend/src/utils/analytics.js` |
-| Kolaborasi & Distribusi | Aplikasi di-deploy ke layanan gratis atau free tier | Konfigurasi siap (verifikasi URL live) | `app-frontend/vercel.json`, `backend/vercel.json`, dukungan NeonDB PostgreSQL |
+| Kolaborasi & Distribusi | Aplikasi di-deploy ke layanan gratis atau free tier | Terpenuhi (`TRUE`) | Vercel (https://abata-frontend.vercel.app, https://abata-backend.vercel.app) & NeonDB PostgreSQL |
 
 ---
 

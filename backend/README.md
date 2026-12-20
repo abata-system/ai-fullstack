@@ -141,8 +141,6 @@ Seluruh endpoint utama menggunakan prefix **`/api/v1`** (alias `/api` tetap dipe
 
 ```text
 backend/
-├── api/
-│   └── index.js                   # Entrypoint serverless Vercel (export default app)
 ├── prisma/
 │   ├── schema.prisma              # Model: Admin, Kategori, Menu, Pesanan, ItemPesanan, Pembayaran, RiwayatStatusPesanan, PercakapanChat, PesanChat
 │   ├── migrations/                # 5 migrasi PostgreSQL
@@ -156,12 +154,13 @@ backend/
 │   ├── routes/                    # Definisi route Express
 │   ├── utils/                     # analytics.js, orderBuilder.js, orderCode.js, orderExpiry.js, orderStatus.js, mappers.js
 │   ├── validators/                # Skema validasi Zod
-│   ├── app.js                     # Konfigurasi Express & mount /api/v1 + /api
+│   ├── app.js                     # Konfigurasi Express & mount /api/v1 + /api (entrypoint Vercel via package.json "main")
 │   └── server.js                  # Entry point lokal + interval pengecekan kedaluwarsa 60 detik
 ├── .env.example                   # Contoh variabel environment (tanpa rahasia)
-├── .gitignore                     # Mengabaikan node_modules, .env, uploads
+├── .gitignore                     # Mengabaikan node_modules, .env, uploads, .vercel
+├── .vercelignore                  # Mengecualikan file non-runtime saat deploy Vercel
 ├── package.json
-├── vercel.json                    # Rewrite serverless api/index.js & cron /api/v1/cron/expire-orders
+├── vercel.json                    # Cron harian Vercel /api/v1/cron/expire-orders
 └── README.md
 ```
 
@@ -190,8 +189,10 @@ Skrip tersebut memvalidasi:
 
 ## 8. Deployment Terpisah ke Vercel
 
+**Live Production URL:** https://abata-backend.vercel.app
+
 1. Import repository `https://github.com/abata-system/ai-fullstack` ke Vercel sebagai proyek baru (terpisah dari frontend).
-2. Atur **Root Directory** ke `backend`. File `api/index.js` dan `vercel.json` sudah mengarahkan seluruh request ke Express sekaligus mendaftarkan cron harian `/api/v1/cron/expire-orders`.
+2. Atur **Root Directory** ke `backend`. Vercel mendeteksi Express secara *native* dari `package.json` (`"main": "src/app.js"`) sehingga seluruh rute `/api/v1/*` langsung diteruskan tanpa perlu folder `api/` atau *catch-all rewrite*. File `vercel.json` mendaftarkan cron harian `/api/v1/cron/expire-orders`.
 3. Isi Environment Variables (rujuk `.env.example`):
    - `DATABASE_URL` (Neon **pooler** URL) dan `DIRECT_URL` (Neon **non-pooler** URL)
    - `CORS_ORIGIN` (URL deployment Vercel frontend, tanpa garis miring di akhir)
@@ -224,5 +225,5 @@ Skrip tersebut memvalidasi:
 - [x] Endpoint analitik & ekspor CSV bebas PII sesuai skema Data Science (`/api/v1/admin/analytics`)
 - [x] Proxy antrean AI & analisis sentimen tambahan (`/api/v1/admin/ai/*`)
 - [x] Penanganan error terpusat, kedaluwarsa otomatis 10 menit, dan fallback saat AI mati/timeout
-- [x] Konfigurasi serverless Vercel (`api/index.js`, `vercel.json`, `.env.example`)
+- [x] Konfigurasi & deployment serverless Vercel live (`src/app.js`, `vercel.json`, `.vercelignore`, `.env.example`) → https://abata-backend.vercel.app
 - [x] Unit & route test (`node --test`: 14/14 lulus)
