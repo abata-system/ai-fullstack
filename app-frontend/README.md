@@ -2,6 +2,7 @@
 
 Antarmuka web pelanggan dan dashboard admin untuk **Abata Saudi Fried Chicken Surabaya** (Capstone Asah 2026 — Tim A26-CS162). Aplikasi terhubung ke Backend Express melalui REST API `/api/v1` menggunakan **Axios**.
 
+> **Live Production:** https://abata-frontend.vercel.app (terhubung ke Backend https://abata-backend.vercel.app & AI Service https://abata-ai-service.vercel.app)  
 > Lihat gambaran keseluruhan proyek, arsitektur, dan checklist lengkap Full-Stack pada [README.md root](../README.md).
 
 ---

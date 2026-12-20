@@ -4,6 +4,14 @@
 **UMKM Mitra:** Abata Saudi Fried Chicken Surabaya (Jl. Medokan Asri Barat IV, Kec. Rungkut)  
 **Repository:** https://github.com/abata-system/ai-fullstack
 
+### Live Production (Vercel + NeonDB)
+
+| Layanan | URL Produksi | Keterangan |
+|---|---|---|
+| **Frontend Web (Pelanggan & Admin)** | https://abata-frontend.vercel.app | React 19 + Vite 8 + Tailwind CSS 4 + Radix UI + Axios |
+| **Backend REST API** | https://abata-backend.vercel.app | Express 5 + Prisma 6 + NeonDB PostgreSQL (`/api/v1/health`) |
+| **AI Service (FastAPI)** | https://abata-ai-service.vercel.app | Klasifikasi intent + RAG FAISS + Gemini + Sentimen (`/health`, `/docs`) |
+
 Aplikasi web terpisah (*decoupled*) yang mendigitalisasi proses pemesanan online, pencatatan pesanan offline di outlet, verifikasi pembayaran QRIS manual, pelacakan status pesanan, analitik laporan UMKM, serta integrasi Asisten AI (RAG + klasifikasi intent + sentimen ulasan).
 
 ---

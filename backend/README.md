@@ -2,6 +2,7 @@
 
 Server REST API untuk aplikasi pemesanan **Abata Saudi Fried Chicken Surabaya** (Capstone Asah 2026 — Tim A26-CS162). Dibangun dengan arsitektur *decoupled* memakai **Node.js + Express 5 + Prisma + PostgreSQL**, sekaligus menjadi penghubung aman antara frontend dan layanan AI FastAPI (`next-gen-ai`).
 
+> **Live Production:** https://abata-backend.vercel.app (`/api/v1/health`, terhubung ke NeonDB PostgreSQL & AI Service https://abata-ai-service.vercel.app)  
 > Lihat gambaran keseluruhan proyek, arsitektur, dan checklist lengkap Full-Stack pada [README.md root](../README.md).
 
 ---
